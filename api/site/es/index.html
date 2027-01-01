@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MSLink — Cobre antes de empezar. El dinero se libera cuando el trabajo está terminado.</title>
+<meta name="description" content="MSLink es protección de pagos para trenzadoras, estilistas, barberos, contratistas y vendedores en línea, y para los clientes que los contratan. Los clientes pagan por adelantado, el dinero es retenido de forma segura por nuestro procesador de pagos y se libera cuando el cliente confirma que el trabajo está terminado.">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<!-- MSLINK-LAUNCH-BANNER:START -->
+<div id="mslink-launch-banner" role="region" aria-label="Anuncio de lanzamiento de MSLink">
+  <span id="mlb-text">MSLink abre mañana &mdash; el registro de proveedores ya está abierto. El servicio completo de pagos se activa el sábado 2 de enero en: <strong id="mlb-countdown">--:--:--</strong></span>
+  <button type="button" id="mlb-close" aria-label="Cerrar anuncio">&times;</button>
+</div>
+<style>
+  #mslink-launch-banner{background:#0F1E36;color:#fff;border-bottom:2px solid #C5A059;display:flex;align-items:center;justify-content:center;gap:12px;padding:9px 44px 9px 16px;position:relative;font-size:14.5px;line-height:1.4;text-align:center;box-sizing:border-box}
+  #mslink-launch-banner #mlb-countdown{color:#C5A059;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+  #mslink-launch-banner #mlb-close{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:transparent;border:none;color:#C5A059;font-size:22px;line-height:1;cursor:pointer;padding:4px 8px}
+  #mslink-launch-banner #mlb-close:hover{color:#fff}
+  @media (max-width:600px){#mslink-launch-banner{font-size:13px;padding:8px 40px 8px 12px}}
+</style>
+<script>
+(function () {
+  // Launch target: Jan 2, 2027, 12:00 p.m. America/Chicago (CST = UTC-6).
+  // To extend the launch time, change this one line (keep the UTC ISO format).
+  var LAUNCH_TARGET_ISO = "2027-01-02T18:00:00Z";
+  var banner = document.getElementById('mslink-launch-banner');
+  if (!banner) return;
+  try {
+    if (sessionStorage.getItem('mslinkLaunchBannerDismissed') === '1') { banner.style.display = 'none'; return; }
+  } catch (e) {}
+  document.getElementById('mlb-close').addEventListener('click', function () {
+    banner.style.display = 'none';
+    try { sessionStorage.setItem('mslinkLaunchBannerDismissed', '1'); } catch (e) {}
+  });
+  var textEl = document.getElementById('mlb-text');
+  var cdEl = document.getElementById('mlb-countdown');
+  var target = new Date(LAUNCH_TARGET_ISO).getTime();
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  var timer = null;
+  function tick() {
+    var diff = target - Date.now();
+    if (diff <= 0) {
+      textEl.textContent = 'Abrimos hoy \u2014 regístrese ahora para estar entre los primeros';
+      if (cdEl) cdEl.style.display = 'none';
+      if (timer) clearInterval(timer);
+      return;
+    }
+    var s = Math.floor(diff / 1000);
+    cdEl.textContent = pad(Math.floor(s / 3600)) + ':' + pad(Math.floor((s % 3600) / 60)) + ':' + pad(s % 60);
+  }
+  timer = setInterval(tick, 1000);
+  tick();
+})();
+</script>
+<!-- MSLINK-LAUNCH-BANNER:END -->
+
+<header class="site">
+  <div class="wrap">
+    <div class="logo">MS<span>Link</span></div>
+    <button class="nav-toggle" aria-label="Abrir menú" onclick="document.getElementById('mainnav').classList.toggle('open')"><span></span><span></span><span></span></button>
+    <nav id="mainnav">
+      <a href="how-it-works.html">Cómo funciona</a>
+      <a href="dropshippers.html">Dropshippers</a>
+      <a href="#pricing">Precios</a>
+      <a href="#faq">Preguntas frecuentes</a>
+      <a href="support.html">Atención al cliente</a>
+      <span class="lang-toggle" style="white-space:nowrap"><a href="../index.html" hreflang="en" lang="en">EN</a> | <b>ES</b></span>
+      <a href="start.html" class="cta">Comenzar</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <h1>Cobre antes de empezar. <em>El dinero se libera cuando el trabajo está terminado.</em></h1>
+      <p class="sub">MSLink es protección de pagos para quienes hacen el trabajo — trenzadoras, estilistas, barberos, contratistas, vendedores — y para los clientes que los contratan. El cliente paga por adelantado, el dinero se retiene de forma segura y se libera solo cuando el cliente confirma que el trabajo está terminado. Se acabaron los impagos. Se acabó el pagar por trabajos que nunca se hicieron.</p>
+      <div class="actions">
+        <a class="btn btn-gold" href="start.html">Cree su cuenta gratis</a>
+        <a class="btn btn-ghost" href="how-it-works.html">Vea cómo funciona</a>
+      </div>
+      <p class="micro">Comenzar es gratis: solo paga una comisión cuando un pago se libera. Los clientes pagan desde un enlace sencillo: sin descargar ninguna aplicación y sin cuenta.</p>
+    </div>
+    <div>
+      <div class="phone-frame">
+        <video src="../video/mslink-explainer.mp4" poster="../img/poster.jpg" autoplay muted loop playsinline controls preload="auto"></video>
+      </div>
+      <p class="hero-media-note">Vea cómo funciona MSLink en aproximadamente un minuto. Toque para activar el sonido.</p>
+    </div>
+  </div>
+</div>
+
+<section>
+  <div class="wrap">
+    <h2 class="section-title">Pensado para ambas partes del trabajo</h2>
+    <p class="section-sub">Millones de personas que trabajan por cuenta propia se quedan sin cobrar cada año, y millones de clientes pagan por trabajos que nunca se hacen. MSLink protege a las personas honestas de ambos lados.</p>
+    <div class="cards3">
+      <div class="who-card">
+        <img src="../img/hero-salon.jpg" alt="Una trenzadora terminando las trenzas de una clienta en un salón luminoso">
+        <div class="body">
+          <h3>Profesionales de belleza y cuidado personal</h3>
+          <p>Trenzadoras, instaladoras, estilistas, barberos, técnicas de uñas: su tiempo en la silla es dinero. Cobre antes de la primera trenza, no persiga el pago después de la última.</p>
+          <a href="start.html">Empiece a cobrar por adelantado →</a>
+        </div>
+      </div>
+      <div class="who-card">
+        <img src="../img/contractor.jpg" alt="Un contratista dándole la mano a un propietario en una cocina terminada">
+        <div class="body">
+          <h3>Contratistas y servicios para el hogar</h3>
+          <p>El monto completo se deposita por adelantado, donde usted puede verlo. Libérelo por hitos a medida que avanza el trabajo: cada liberación la confirma su cliente.</p>
+          <a href="how-it-works.html">Cómo funcionan las liberaciones por hitos →</a>
+        </div>
+      </div>
+      <div class="who-card">
+        <img src="../img/seller.jpg" alt="Una vendedora en línea empacando una caja de envío en su escritorio">
+        <div class="body">
+          <h3>Vendedores en línea y dropshippers</h3>
+          <p>Venda desde su propia página o sus redes sociales con un enlace de pago en el que sus clientes pueden confiar: pagan por adelantado y el dinero se libera cuando se confirma la entrega.</p>
+          <a href="dropshippers.html">MSLink para dropshippers →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt" id="how">
+  <div class="wrap">
+    <h2 class="section-title">Vea cómo funciona</h2>
+    <p class="section-sub">Sesenta segundos, de principio a fin: cómo se protege un pago desde el momento en que se envía hasta el momento en que se libera.</p>
+    <video src="../video/mslink-howitworks.mp4" poster="../img/poster.jpg" autoplay muted loop playsinline controls preload="auto" style="width:100%;max-width:400px;display:block;margin:0 auto;border-radius:18px"></video>
+    <p style="text-align:center">¿Prefiere leer? Vea el recorrido completo en la página <a href="how-it-works.html">Cómo funciona</a>.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2 class="section-title">Un solo enlace, todo tipo de negocio</h2>
+    <p class="section-sub">Si sus clientes le pagan por un trabajo, un servicio o un producto, el mismo enlace funciona: pagan por adelantado, el dinero lo retiene nuestro procesador de pagos con licencia y se libera cuando ellos confirman. Un solo enlace sirve para todo.</p>
+    <div class="cards3">
+      <div class="who-card">
+        <img src="../img/hero-salon.jpg" alt="Una trenzadora terminando las trenzas de una clienta en un salón luminoso">
+        <div class="body">
+          <h3>Trenzadoras y estilistas de cabello</h3>
+          <p>Cobre antes de la primera trenza: el dinero se retiene y es visible para ambas partes hasta que su cliente confirma el estilo terminado.</p>
+        </div>
+      </div>
+      <div class="who-card">
+        <img src="../img/contractor.jpg" alt="Un contratista dándole la mano a un propietario en una cocina terminada">
+        <div class="body">
+          <h3>Contratistas y personal de mantenimiento</h3>
+          <p>El depósito entra por adelantado, y los trabajos más grandes se liberan por hitos a medida que se confirma cada etapa del trabajo.</p>
+        </div>
+      </div>
+      <div class="who-card">
+        <img src="../img/seller.jpg" alt="Una vendedora en línea empacando una caja de envío en su escritorio">
+        <div class="body">
+          <h3>Vendedores en línea y dropshippers</h3>
+          <p>Pagos protegidos de venta directa desde su propia página o sus redes sociales: el cliente paga por adelantado y el dinero se libera cuando se confirma la entrega.</p>
+        </div>
+      </div>
+    </div>
+    <div class="steps" style="margin-top:22px">
+      <div class="step"><div class="num">1</div><h3>Barberos</h3>
+        <p>Los clientes pagan desde un enlace antes de sentarse: se acabaron los «te pago después» y los «te mando el dinero por Cash App más tarde» en la silla.</p></div>
+      <div class="step"><div class="num">2</div><h3>Personal de limpieza del hogar</h3>
+        <p>La limpieza se reserva y se paga por adelantado; el pago se libera cuando se confirma el recorrido final del trabajo terminado.</p></div>
+      <div class="step"><div class="num">3</div><h3>Servicios de banquetes y camiones de comida</h3>
+        <p>Los depósitos de eventos permanecen retenidos hasta que la comida se sirve y el cliente confirma: sin persecuciones de pagos de último momento.</p></div>
+      <div class="step"><div class="num">4</div><h3>Fotógrafos y videógrafos</h3>
+        <p>La tarifa de reserva y el saldo se manejan con un solo enlace, y se liberan cuando la galería o el video terminado se entrega y se aprueba.</p></div>
+      <div class="step"><div class="num">5</div><h3>Mudanzas y transporte</h3>
+        <p>El trabajo completo se paga antes de que salga el camión, y se libera cuando la última carga está en su lugar y el cliente confirma.</p></div>
+      <div class="step"><div class="num">6</div><h3>Tutores e instructores</h3>
+        <p>Los paquetes de clases se pagan por adelantado mediante un enlace: sin perseguir pagos entre sesiones.</p></div>
+      <div class="step"><div class="num">7</div><h3>Proveedores de eventos y DJ</h3>
+        <p>El depósito de la reserva se retiene desde el día en que se paga hasta que el evento termina y el cliente confirma.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band-navy">
+  <div class="wrap">
+    <h2 class="section-title">¿Va a contratar a alguien? Usted también está protegido.</h2>
+    <p class="section-sub">MSLink no es solo para negocios. Si usted es el propietario o el cliente, es el canal seguro entre usted y la persona que contrata.</p>
+    <div class="steps">
+      <div class="step"><div class="num">1</div><h3>Su dinero no desaparece</h3>
+        <p>Usted paga por adelantado, pero el proveedor todavía no puede tocar el dinero. Permanece retenido hasta que usted diga que el trabajo está terminado.</p></div>
+      <div class="step"><div class="num">2</div><h3>Usted ve la prueba</h3>
+        <p>El proveedor sube fotos del trabajo terminado o de cada hito a su propia página de estado antes de pedirle que libere cualquier monto.</p></div>
+      <div class="step"><div class="num">3</div><h3>Usted tiene el botón de confirmar</h3>
+        <p>Nada se libera sin su confirmación. ¿No está conforme? Dispútelo: el dinero permanece retenido mientras una persona revisa ambas partes.</p></div>
+      <div class="step"><div class="num">4</div><h3>Sin cuenta, sin aplicación</h3>
+        <p>Su proveedor le envía un enlace. Usted paga con tarjeta en su navegador y sigue el trabajo en la misma página. Eso es todo.</p></div>
+    </div>
+    <p style="text-align:center;margin-top:34px"><a class="btn btn-gold" href="support.html">¿Preguntas? Hable con atención al cliente</a></p>
+  </div>
+</section>
+
+<section id="pricing" class="alt">
+  <div class="wrap">
+    <h2 class="section-title">Precios sencillos y honestos</h2>
+    <p class="section-sub">La comisión por transacción se divide en partes iguales entre usted y su cliente, se le muestra a su cliente por adelantado y se cobra <strong>solo cuando un pago se libera</strong>. Si un trabajo se reembolsa, nadie paga comisión.</p>
+    <div class="plans">
+      <div class="plan">
+        <h3>Estándar</h3>
+        <div class="price">$1 + 3% <small>por pago liberado</small></div>
+        <p class="was">Sin cuota mensual. Sin costo de registro.</p>
+        <ul>
+          <li>Enlaces de pago y códigos QR para cada trabajo</li>
+          <li>Prueba con fotos y confirmación del cliente</li>
+          <li>Protección ante disputas con revisión humana</li>
+          <li>Comisión dividida 50/50 con su cliente</li>
+          <li>La comisión se cobra solo en pagos liberados</li>
+        </ul>
+        <a class="btn btn-navy" href="start.html">Comience gratis</a>
+      </div>
+      <div class="plan pro">
+        <div class="tag">IDEAL PARA NEGOCIOS CON MUCHO MOVIMIENTO</div>
+        <h3>Pro</h3>
+        <div class="price">$10<small>/mes</small></div>
+        <p class="was">Prueba gratuita primero; luego, $10/mes. Cancele cuando quiera.</p>
+        <ul>
+          <li>Todo lo del plan Estándar</li>
+          <li>La comisión por trabajo baja a <strong>$2 + 1%</strong> (sigue dividida 50/50)</li>
+          <li><strong>Prueba gratuita de 3 días</strong> con tarifas Pro: sin compromiso de tarjeta para explorar</li>
+          <li>Revisión prioritaria de disputas</li>
+          <li>Pensado para proveedores y vendedores con alto volumen</li>
+        </ul>
+        <a class="btn btn-gold" href="start.html">Pruebe Pro gratis por 3 días</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <h2 class="section-title">Preguntas frecuentes</h2>
+    <p class="section-sub">Las respuestas cortas. Todos los detalles están en nuestros <a href="terms.html">Términos del Servicio</a>.</p>
+    <div class="faq">
+      <details>
+        <summary>¿Mi dinero está seguro? ¿Quién lo retiene?</summary>
+        <p>Su pago es procesado y retenido por <strong>Stripe</strong>, nuestro procesador de pagos con licencia: no por MSLink ni por el proveedor. Los datos de su tarjeta viajan directamente a Stripe por una conexión cifrada y nunca pasan por nuestros servidores. El dinero permanece retenido hasta que usted confirma que el trabajo está terminado, y se libera exactamente como se describe en nuestros <a href="terms.html">Términos</a>, que usted acepta antes de cualquier pago.</p>
+      </details>
+      <details>
+        <summary>¿Es MSLink un servicio de depósito en garantía?</summary>
+        <p>No, y no lo llamaremos así. MSLink es <strong>protección de pagos</strong>: el pago del cliente es procesado y retenido por nuestro procesador de pagos con licencia (Stripe) y se libera cuando el cliente confirma que el trabajo está terminado. Ese acuerdo de liberación diferida es un flujo de pago estándar de los mercados en línea: no es un servicio de depósito en garantía con licencia, y nunca lo describimos como tal.</p>
+      </details>
+      <details>
+        <summary>¿Cuánto cuesta?</summary>
+        <p>El plan Estándar cuesta $1 + 3% por pago liberado, dividido 50/50 entre el proveedor y el cliente; la mitad del cliente se muestra como una línea identificada de «Comisión por transacción» antes de que pague. No se cobra nada en los pagos reembolsados. Pro ($10/mes después de una prueba gratuita de 3 días) baja la comisión a $2 + 1%. Nadie tiene que suscribirse: el plan estándar funciona para trabajos de cualquier tamaño.</p>
+      </details>
+      <details>
+        <summary>¿Qué pasa si el trabajo no se hace bien?</summary>
+        <p>No confirme. En su lugar, abra una disputa desde su página de estado: el dinero permanece retenido mientras una persona de nuestro equipo revisa las fotos, el acuerdo y los mensajes de ambas partes, y decide cómo se maneja el pago retenido.</p>
+      </details>
+      <details>
+        <summary>Soy cliente. ¿Necesito una cuenta o la aplicación?</summary>
+        <p>No. Su proveedor le envía un enlace de pago. Usted paga con tarjeta en su navegador, sigue el trabajo en su página de estado y toca «confirmar» cuando el trabajo está terminado. Solo los negocios necesitan una cuenta.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="band-navy">
+  <div class="wrap">
+    <h2 class="section-title">Construido sobre una red mundial de pagos</h2>
+    <p class="section-sub">Cada pago de MSLink se procesa a través de Stripe, nuestro procesador de pagos con licencia: la misma infraestructura mundial de pagos que mueve dinero para negocios en mercados de todo el mundo. El problema que resuelve MSLink también existe en todas partes: dondequiera que alguien haga el trabajo primero y después se preocupe por cobrar, un pago que espera la confirmación del cliente hace el trato más seguro para ambas partes. Estamos incorporando primero a negocios de Estados Unidos, construyendo con cuidado sobre esa base mundial.</p>
+    <p style="text-align:center;margin-top:6px"><a class="btn btn-gold" href="start.html">Cree su cuenta gratis</a></p>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap support-strip">
+    <h2 class="section-title">Use MSLink directamente en su navegador</h2>
+    <p class="section-sub">No necesita descargar nada. Cree su cuenta y envíe su primer enlace de pago en minutos, desde su teléfono o su computadora.</p>
+    <a class="btn btn-gold" href="start.html" style="font-size:17px">Abra MSLink: cree su cuenta</a>
+    <p style="margin-top:18px;color:#5b6b7c;font-size:13.5px">Las aplicaciones nativas para iPhone y Android están en desarrollo. Hasta que se lancen, la versión en el navegador hace todo lo que harán las aplicaciones.</p>
+    <p class="big" style="margin-top:38px">¿Preguntas? Hable con una persona.</p>
+    <p style="margin-top:6px"><a class="mail" href="mailto:support@mslinkpay.com">support@mslinkpay.com</a></p>
+    <p class="section-sub" style="margin:8px auto 0">O visite nuestra <a href="support.html">página de atención al cliente</a>: leemos cada mensaje.</p>
+  </div>
+</section>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <div class="logo" style="margin-bottom:10px">MS<span>Link</span></div>
+        <p>Protección de pagos para servicios locales. Los clientes pagan por adelantado, el dinero es retenido de forma segura por nuestro procesador de pagos y se libera cuando el cliente confirma que el trabajo está terminado.</p>
+      </div>
+      <div>
+        <h4>Producto</h4>
+        <a href="how-it-works.html">Cómo funciona</a>
+        <a href="dropshippers.html">Para dropshippers</a>
+        <a href="#pricing">Precios</a>
+        <a href="start.html">Comenzar</a>
+      </div>
+      <div>
+        <h4>Soporte</h4>
+        <a href="support.html">Atención al cliente</a>
+        <a href="#faq">Preguntas frecuentes</a>
+        <a href="privacy.html">Política de Privacidad</a>
+        <a href="terms.html">Términos del Servicio</a>
+      </div>
+    </div>
+    <div class="fineprint">© 2027 MSLink. MSLink es propiedad de Yawma Inc y es operado por ella. Los pagos son procesados y retenidos por Stripe, nuestro procesador de pagos con licencia, conforme a los términos que usted acepta al registrarse y al pagar. MSLink es un servicio de protección de pagos; no es un servicio de depósito en garantía, ni un banco, ni un transmisor de dinero.</div>
+  </div>
+</footer>
+
+</body>
+</html>
