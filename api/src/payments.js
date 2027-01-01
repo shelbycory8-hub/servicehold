@@ -1,6 +1,6 @@
 'use strict';
 /**
- * payments.js — money movement for ServiceHold.
+ * payments.js — money movement for MSLink.
  *
  * Architecture (Stripe Connect, marketplace pattern, TEST MODE):
  *   1. The customer pays on the PLATFORM's Stripe account (PaymentIntent /
@@ -50,7 +50,7 @@ async function chargeCustomer(order) {
     automatic_payment_methods: { enabled: true },
     metadata: { order_id: String(order.id), kind: 'servicehold_order' },
     receipt_email: order.customer_email || undefined,
-    description: `ServiceHold payment protection — ${order.service_title}`,
+    description: `MSLink payment protection — ${order.service_title}`,
   });
   await pool.query('UPDATE orders SET stripe_payment_intent_id=$1 WHERE id=$2', [intent.id, order.id]);
   await audit(order.id, 'system', 'payment_intent_created', intent.id);
@@ -78,7 +78,7 @@ async function markSecured(order, chargeId) {
  * customer's share is drawn from the fee amount the customer prepaid at
  * funding time (their share of the fee on the full job). If repeated flat
  * fees across many releases would push total customer shares above what
- * the customer prepaid, ServiceHold absorbs the difference — the customer
+ * the customer prepaid, MSLink absorbs the difference — the customer
  * is NEVER charged more than the total they agreed to before paying.
  *
  * Order status derives from amounts afterwards:
@@ -106,7 +106,7 @@ async function executeRelease(order, provider, amountCents, releaseRequestId) {
       currency: 'usd',
       destination: provider.stripe_account_id,
       metadata: { order_id: String(order.id), release_request_id: String(releaseRequestId || '') },
-      description: `ServiceHold release for order ${order.id}`,
+      description: `MSLink release for order ${order.id}`,
     });
     transferId = transfer.id;
   }

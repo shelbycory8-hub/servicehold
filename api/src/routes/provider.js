@@ -73,7 +73,7 @@ router.post('/orders', async (req, res) => {
   }
   if (amount_cents > config.maxJobAmountCents) {
     return res.status(400).json({
-      error: `Job amount exceeds the ServiceHold per-job limit of $${(config.maxJobAmountCents / 100).toFixed(2)}. Split the work into separate jobs or contact support for larger projects.`,
+      error: `Job amount exceeds the MSLink per-job limit of $${(config.maxJobAmountCents / 100).toFixed(2)}. Split the work into separate jobs or contact support for larger projects.`,
     });
   }
   // Pick the fee schedule by the provider's plan state TODAY (the job's
