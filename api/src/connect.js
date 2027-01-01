@@ -144,9 +144,20 @@ async function createOnboardingLink(provider, ctx = {}) {
       use_case: {
         type: 'account_onboarding',
         account_onboarding: {
-          // Must match the configurations applied at account creation
-          // (Stripe rejects mismatches with configs_must_match_to_use_account_links).
-          configurations: ['merchant', 'recipient'],
+          // Current documented shape (Stripe-Version 2026-12-16.preview;
+          // "Onboard your connected account" guide, docs.stripe.com/
+          // connect/saas/tasks/onboard): the link collects for the
+          // configurations ALREADY on the account — there is no
+          // `configurations` field on the link in this API version. An
+          // earlier preview iteration had one; the current API rejects
+          // it with HTTP 400 invalid_fields ("use_case.account_onboarding
+          // .configurations: Unknown field"), observed live Jan 1, 2027
+          // (Stripe requests req_v2yOCLZnx6xiDpk7v, req_v2alDIxIexXugtTCk).
+          // collection_options.fields='eventually_due' reproduces the
+          // old v1 Express up-front onboarding (collect everything due
+          // now or eventually in one pass); the v2 default is
+          // 'currently_due'.
+          collection_options: { fields: 'eventually_due' },
           refresh_url: `${config.publicBaseUrl}/start?connect=refresh`,
           return_url: `${config.publicBaseUrl}/start?connect=return`,
         },
