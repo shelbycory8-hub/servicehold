@@ -17,7 +17,14 @@ let usingMem = false;
 
 if (config.databaseUrl) {
   const { Pool } = require('pg');
-  pool = new Pool({ connectionString: config.databaseUrl });
+  // Managed PostgreSQL providers (e.g. DigitalOcean) present certificates
+  // signed by a private CA that is not in Node's trust store, so strict
+  // verification fails with SELF_SIGNED_CERT_IN_CHAIN. Encrypt the
+  // connection but skip chain verification unless the URL says otherwise.
+  const url = config.databaseUrl;
+  const sslDisabled = /sslmode=disable/.test(url);
+  const ssl = sslDisabled ? false : { rejectUnauthorized: false };
+  pool = new Pool({ connectionString: url, ssl });
 } else {
   const { newDb } = require('pg-mem');
   const mem = newDb({ autoCreateForeignKeyIndices: true, noAstCoverageCheck: true });
