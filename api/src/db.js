@@ -20,11 +20,24 @@ if (config.databaseUrl) {
   // Managed PostgreSQL providers (e.g. DigitalOcean) present certificates
   // signed by a private CA that is not in Node's trust store, so strict
   // verification fails with SELF_SIGNED_CERT_IN_CHAIN. Encrypt the
-  // connection but skip chain verification unless the URL says otherwise.
-  const url = config.databaseUrl;
-  const sslDisabled = /sslmode=disable/.test(url);
-  const ssl = sslDisabled ? false : { rejectUnauthorized: false };
-  pool = new Pool({ connectionString: url, ssl });
+  // connection but skip chain verification. NOTE: an `sslmode` parameter
+  // inside the connection string overrides the Pool `ssl` option in
+  // node-postgres, so it must be stripped from the URL first (this was
+  // the failure of the first fix attempt, Jan 1, 2027).
+  let connectionString = config.databaseUrl;
+  let ssl = { rejectUnauthorized: false };
+  try {
+    const u = new URL(connectionString);
+    const mode = (u.searchParams.get('sslmode') || '').toLowerCase();
+    if (mode) {
+      u.searchParams.delete('sslmode');
+      connectionString = u.toString();
+    }
+    if (mode === 'disable') ssl = false;
+  } catch (e) {
+    // Unparseable URL: keep the raw string and the lenient ssl setting.
+  }
+  pool = new Pool({ connectionString, ssl });
 } else {
   const { newDb } = require('pg-mem');
   const mem = newDb({ autoCreateForeignKeyIndices: true, noAstCoverageCheck: true });
