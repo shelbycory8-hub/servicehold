@@ -2,11 +2,26 @@
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const crypto = require('crypto');
 const { initDb, pool, audit } = require('./db');
 const config = require('./config');
+const buildMeta = require('./build-meta');
 require('./decode-assets').decodeAssets();
 
 const app = express();
+
+// Request IDs + build marker (Jan 1, 2027 observability): every response
+// carries X-Request-Id (the caller's own id when it is well-formed, else
+// a fresh UUID; also on req.requestId for structured logs) and
+// X-Build-Sha (the deployed commit), so any failure can be attributed to
+// an exact build and matched against Stripe's own request log.
+app.use((req, res, next) => {
+  const incoming = (req.header('x-request-id') || '').trim();
+  req.requestId = /^[A-Za-z0-9._-]{8,128}$/.test(incoming) ? incoming : crypto.randomUUID();
+  res.setHeader('X-Request-Id', req.requestId);
+  res.setHeader('X-Build-Sha', buildMeta.gitSha);
+  next();
+});
 
 // Process-level safety nets (Jan 1, 2027 hardening): this app runs as a
 // SINGLE small instance, so any unhandled rejection (Node's default is to
@@ -44,8 +59,9 @@ app.post('/api/webhooks/stripe', express.raw({ type: 'application/json' }), asyn
       if (r.rows.length) await payments.markSecured(r.rows[0], obj.latest_charge || '');
     } else if (event.type === 'charge.refunded' && orderId) {
       await audit(orderId, 'stripe-webhook', 'charge_refunded', obj.id);
-    } else if (event.type === 'checkout.session.completed' || event.type.startsWith('customer.subscription.')) {
+    } else if (event.type === 'checkout.session.completed' || event.type.startsWith('customer.subscription.') || event.type === 'invoice.paid') {
       // Pro billing: set/clear the provider's Pro status from Stripe state.
+      // invoice.paid additionally records the Pro revenue event (billing.js).
       await require('./billing').handleSubscriptionEvent(event);
       await audit(null, 'stripe-webhook', event.type, obj.id || '');
     } else if (event.type === 'transfer.created') {
@@ -88,7 +104,14 @@ app.get('/', (req, res) => res.sendFile(path.join(webDir, 'index.html')));
 app.get('/start', (req, res) => res.sendFile(path.join(webDir, 'start.html')));
 
 app.get('/api/health', (req, res) =>
-  res.json({ ok: true, simulation: config.simulation, fee: config.fees })
+  res.json({
+    ok: true,
+    simulation: config.simulation,
+    fee: config.fees,
+    git_sha: buildMeta.gitSha,
+    boot_time: buildMeta.bootTime,
+    request_id: req.requestId,
+  })
 );
 
 app.use((err, req, res, next) => {

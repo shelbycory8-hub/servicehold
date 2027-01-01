@@ -10,6 +10,7 @@ const { computeFees, scheduleFor } = require('../fees');
 const billing = require('../billing');
 const payments = require('../payments');
 const config = require('../config');
+const buildMeta = require('../build-meta');
 
 const router = express.Router();
 router.use(requireRole('provider'));
@@ -209,22 +210,35 @@ router.post('/orders/:id/messages', async (req, res) => {
 // stripe_account_id profile field remains as a fallback.
 router.post('/connect/onboard', async (req, res) => {
   try {
-    const out = await require('../connect').createOnboardingLink(await me(req));
+    const out = await require('../connect').createOnboardingLink(await me(req), { requestId: req.requestId });
     res.json(out);
   } catch (e) {
-    // Log server-side (Jan 1, 2027 hardening): previously this catch logged
-    // nothing, so a production failure left no trace in the app logs.
-    console.error(`[connect] onboard failed for provider ${req.user && req.user.id}:`, e && e.message ? e.message : e);
-    res.status(502).json({ error: 'Could not start payout setup: ' + e.message });
+    // Structured failure (Jan 1, 2027): connect.js has already logged the
+    // full Stripe error as one JSON line (stage + Stripe request id).
+    // The client gets a safe message plus the identifiers needed to
+    // match this attempt against Stripe's own request log — never the
+    // raw Stripe message.
+    res.status(502).json({
+      error: e.clientMessage || 'Could not start payout setup. Please try again.',
+      stage: e.stage || 'ONBOARD_FAILED',
+      stripe_request_id: e.stripeRequestId || null,
+      request_id: req.requestId || null,
+      git_sha: buildMeta.gitSha,
+    });
   }
 });
 
 router.get('/connect/status', async (req, res) => {
   try {
-    res.json({ connect: await require('../connect').onboardingStatus(await me(req)) });
+    res.json({ connect: await require('../connect').onboardingStatus(await me(req), { requestId: req.requestId }) });
   } catch (e) {
-    console.error(`[connect] status failed for provider ${req.user && req.user.id}:`, e && e.message ? e.message : e);
-    res.status(502).json({ error: 'Could not read payout account status: ' + e.message });
+    res.status(502).json({
+      error: e.clientMessage || 'Could not read payout account status. Please try again.',
+      stage: e.stage || 'STATUS_FAILED',
+      stripe_request_id: e.stripeRequestId || null,
+      request_id: req.requestId || null,
+      git_sha: buildMeta.gitSha,
+    });
   }
 });
 

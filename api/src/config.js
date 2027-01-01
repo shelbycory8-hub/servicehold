@@ -22,6 +22,16 @@ module.exports = {
     publishableKey: process.env.STRIPE_PUBLISHABLE_KEY || '',
     webhookSecret: process.env.STRIPE_WEBHOOK_SECRET || '',
   },
+  // Accounts v2 (Connect) transport — see api/src/stripe-v2.js. The
+  // pinned stripe-node v16 has no v2 surface, so the v2 endpoints are
+  // called directly with this pinned API version: 2025-04-30.basil is
+  // the first named API version that serves /v2/core/*. Override via
+  // STRIPE_V2_API_VERSION only if Stripe retires it. STRIPE_V2_BASE_URL
+  // exists for failure-injection tests against a stub server.
+  stripeV2: {
+    apiVersion: process.env.STRIPE_V2_API_VERSION || '2025-04-30.basil',
+    baseUrl: (process.env.STRIPE_V2_BASE_URL || 'https://api.stripe.com').replace(/\/$/, ''),
+  },
   // Transactional email (Resend). When RESEND_API_KEY is unset the mailer
   // runs log-only: the full rendered email is written to the app log and
   // nothing is sent. Set RESEND_API_KEY (and optionally MAIL_FROM) in the

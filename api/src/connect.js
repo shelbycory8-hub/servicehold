@@ -1,93 +1,170 @@
 'use strict';
 /**
- * connect.js — Stripe Connect Express onboarding for providers.
+ * connect.js — Stripe Connect onboarding for providers (Accounts v2).
  *
  * A provider can only receive release transfers once they have a Connect
  * account OF THIS PLATFORM with payouts enabled. Onboarding flow:
- *   1. POST /api/provider/connect/onboard — creates the Express account (if
- *      the provider does not have one yet), stores its id, and returns a
- *      Stripe-hosted account-link URL. return/refresh URLs point at /start.
- *   2. GET /api/provider/connect/status — reads the account back from
- *      Stripe: details_submitted, charges_enabled, payouts_enabled.
- * The free-text stripe_account_id profile field remains as a fallback, but
- * this is the primary path. In simulation mode there is no Stripe client;
- * status reports the local state and onboarding returns simulated:true.
+ *   1. POST /api/provider/connect/onboard — creates the account (if the
+ *      provider does not have one yet) via the Accounts v2 API, stores
+ *      its id, and returns a Stripe-hosted account-link URL.
+ *      return/refresh URLs point at /start.
+ *   2. GET /api/provider/connect/status — reads the account back via the
+ *      v1 API (details_submitted, charges_enabled, payouts_enabled);
+ *      Stripe's docs direct integrations to v1 for those fields, which
+ *      the v2 API does not expose.
+ *
+ * Accounts v2 migration (Jan 1, 2027): the platform's sandbox rejects v1
+ * account creation outright ("Stripe no longer recommends Accounts v1
+ * for new Connect integrations", HTTP 400 invalid_request_error), and the
+ * pinned stripe-node v16 has no v2 surface, so creation + account links
+ * go through ./stripe-v2.js. The configuration below reproduces the old
+ * Express behaviour exactly:
+ *   v1 type:'express'  ==  dashboard:'express'
+ *                          + defaults.responsibilities.fees_collector:'application'
+ *                          + defaults.responsibilities.losses_collector:'application'
+ *                          (requirements_collector is computed by Stripe
+ *                           from those two + dashboard; it cannot be set)
+ *   v1 capabilities.card_payments  ==  configuration.merchant.capabilities.card_payments
+ *   v1 capabilities.transfers      ==  configuration.recipient.capabilities
+ *                                        .stripe_balance.stripe_transfers
+ *
+ * Failure observability (Jan 1, 2027): every Stripe call on this path is
+ * wrapped with a stage name (ACCOUNT_CREATE_FAILED / ACCOUNT_LINK_FAILED
+ * / ACCOUNT_RETRIEVE_FAILED). Failures are logged as ONE structured JSON
+ * line carrying request_id, git_sha, stage and Stripe's type/code/
+ * requestId, and rethrown as an error whose clientMessage is safe to show
+ * the caller (raw Stripe messages never leave the server) while
+ * stripeRequestId rides along so the route can return it for matching
+ * against Stripe's Developers → Logs.
+ *
+ * In simulation mode there is no Stripe client; status reports the local
+ * state and onboarding returns simulated:true.
  */
 const config = require('./config');
 const { pool, audit } = require('./db');
+const buildMeta = require('./build-meta');
+const stripeV2 = require('./stripe-v2');
 
 function stripeClient() {
   return require('./payments').stripe; // null in simulation mode
 }
 
-/**
- * Log a Stripe failure with everything needed to diagnose it from the app
- * logs (error type/code/message, HTTP status, Stripe request id), then
- * rethrow a clean Error whose message is safe to show the caller.
- * Added Jan 1, 2027 after the production onboard incident, where failures
- * surfaced only as a DigitalOcean edge 502 and NOTHING was logged anywhere.
- */
-function stripeFailure(context, providerId, e) {
-  console.error(`[connect] ${context} failed for provider ${providerId}:`, {
-    type: e && e.type,
-    code: e && e.code,
-    message: e && e.message,
-    statusCode: e && e.statusCode,
-    requestId: e && e.requestId,
-    rawType: e && e.rawType,
-  });
-  const detail = (e && e.message) || 'unknown Stripe error';
-  return new Error(`Stripe ${context} failed: ${detail}`);
+function logLine(level, fields) {
+  console[level](JSON.stringify(fields));
 }
 
-/** Create the provider's Express account if needed; returns the account id. */
-async function ensureAccount(provider) {
+function baseLog(ctx, extra) {
+  return Object.assign(
+    {
+      request_id: (ctx && ctx.requestId) || null,
+      git_sha: buildMeta.gitSha,
+      boot_time: buildMeta.bootTime,
+    },
+    extra || {}
+  );
+}
+
+function logStripeFailure(event, stage, ctx, providerId, e) {
+  logLine(
+    'error',
+    baseLog(ctx, {
+      event,
+      stage,
+      provider_id: providerId,
+      stripe_type: (e && e.type) || null,
+      stripe_code: (e && e.code) || null,
+      stripe_param: (e && e.param) || null,
+      stripe_status: (e && e.statusCode) || null,
+      stripe_request_id: (e && e.requestId) || null,
+      message: (e && e.message) || String(e),
+    })
+  );
+}
+
+/** The error the route layer turns into the structured 502 body. */
+function stageError(stage, clientMessage, cause) {
+  const err = new Error(clientMessage);
+  err.stage = stage;
+  err.clientMessage = clientMessage;
+  err.stripeRequestId = (cause && cause.requestId) || null;
+  err.cause = cause || null;
+  return err;
+}
+
+/** Create the provider's Connect account (Accounts v2) if needed; returns the account id. */
+async function ensureAccount(provider, ctx = {}) {
   if (provider.stripe_account_id) return provider.stripe_account_id;
-  const stripe = stripeClient();
+  logLine('log', baseLog(ctx, { event: 'stripe_v2_account_create_start', provider_id: provider.id }));
   let acct;
   try {
-    acct = await stripe.accounts.create({
-      type: 'express',
-      country: 'US',
-      email: provider.email,
-      business_profile: { name: provider.business_name || undefined },
-      capabilities: {
-        card_payments: { requested: true },
-        transfers: { requested: true },
+    acct = await stripeV2.createAccount(
+      {
+        contact_email: provider.email,
+        display_name: provider.business_name || undefined,
+        dashboard: 'express',
+        identity: { country: 'US' },
+        defaults: {
+          responsibilities: { fees_collector: 'application', losses_collector: 'application' },
+        },
+        configuration: {
+          merchant: { capabilities: { card_payments: { requested: true } } },
+          recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true } } } },
+        },
+        metadata: { provider_id: String(provider.id), platform: 'mslink' },
       },
-      metadata: { provider_id: String(provider.id), platform: 'mslink' },
-      // Deterministic per provider: an SDK retry, a double-submit, or a
-      // re-run after a crash can never create a second account — Stripe
-      // replays the original create instead.
-    }, { idempotencyKey: `mslink_acct_create_provider_${provider.id}` });
+      // Deterministic per provider: a transport retry, a double-submit,
+      // or a re-run after a crash can never create a second account —
+      // Stripe replays the original create instead.
+      { idempotencyKey: `mslink_acct_create_provider_${provider.id}` }
+    );
   } catch (e) {
-    throw stripeFailure('accounts.create', provider.id, e);
+    logStripeFailure('stripe_v2_account_create_error', 'ACCOUNT_CREATE_FAILED', ctx, provider.id, e);
+    throw stageError('ACCOUNT_CREATE_FAILED', 'Stripe could not create the payout account. Please try again.', e);
   }
+  logLine(
+    'log',
+    baseLog(ctx, { event: 'stripe_v2_account_create_ok', provider_id: provider.id, account_id: acct.id })
+  );
   await pool.query('UPDATE providers SET stripe_account_id=$1 WHERE id=$2', [acct.id, provider.id]);
   await audit(null, `provider:${provider.id}`, 'connect_account_created', acct.id);
   return acct.id;
 }
 
-async function createOnboardingLink(provider) {
+async function createOnboardingLink(provider, ctx = {}) {
   if (config.simulation) return { simulated: true, url: null };
-  const stripe = stripeClient();
-  const accountId = await ensureAccount(provider);
+  const accountId = await ensureAccount(provider, ctx);
+  logLine(
+    'log',
+    baseLog(ctx, { event: 'stripe_v2_account_link_create_start', provider_id: provider.id, account_id: accountId })
+  );
   let link;
   try {
-    link = await stripe.accountLinks.create({
+    link = await stripeV2.createAccountLink({
       account: accountId,
-      refresh_url: `${config.publicBaseUrl}/start?connect=refresh`,
-      return_url: `${config.publicBaseUrl}/start?connect=return`,
-      type: 'account_onboarding',
+      use_case: {
+        type: 'account_onboarding',
+        account_onboarding: {
+          // Must match the configurations applied at account creation
+          // (Stripe rejects mismatches with configs_must_match_to_use_account_links).
+          configurations: ['merchant', 'recipient'],
+          refresh_url: `${config.publicBaseUrl}/start?connect=refresh`,
+          return_url: `${config.publicBaseUrl}/start?connect=return`,
+        },
+      },
     });
   } catch (e) {
-    throw stripeFailure('accountLinks.create', provider.id, e);
+    logStripeFailure('stripe_v2_account_link_error', 'ACCOUNT_LINK_FAILED', ctx, provider.id, e);
+    throw stageError('ACCOUNT_LINK_FAILED', 'Stripe could not start the payout setup flow. Please try again.', e);
   }
+  logLine(
+    'log',
+    baseLog(ctx, { event: 'stripe_v2_account_link_create_ok', provider_id: provider.id, account_id: accountId })
+  );
   await audit(null, `provider:${provider.id}`, 'connect_onboarding_link_created', accountId);
   return { simulated: false, url: link.url, account_id: accountId };
 }
 
-async function onboardingStatus(provider) {
+async function onboardingStatus(provider, ctx = {}) {
   const base = {
     account_id: provider.stripe_account_id || '',
     connected: !!provider.stripe_account_id,
@@ -106,7 +183,8 @@ async function onboardingStatus(provider) {
   try {
     acct = await stripe.accounts.retrieve(provider.stripe_account_id);
   } catch (e) {
-    throw stripeFailure('accounts.retrieve', provider.id, e);
+    logStripeFailure('stripe_account_retrieve_error', 'ACCOUNT_RETRIEVE_FAILED', ctx, provider.id, e);
+    throw stageError('ACCOUNT_RETRIEVE_FAILED', 'Stripe could not read the payout account status. Please try again.', e);
   }
   return {
     account_id: acct.id,
