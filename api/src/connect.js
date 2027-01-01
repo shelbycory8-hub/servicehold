@@ -79,6 +79,21 @@ function logStripeFailure(event, stage, ctx, providerId, e) {
       message: (e && e.message) || String(e),
     })
   );
+  // Diag mirror (Jan 1, 2027): the DO edge can eat the 502 response, so
+  // persist a redacted copy (stage/type/code + merchant acct suffix only,
+  // never the raw message) to audit_log, readable via /api/health.
+  try {
+    const msg = (e && e.message) || '';
+    const m = msg.match(/acct_[A-Za-z0-9]+/);
+    const detail = JSON.stringify({
+      stage,
+      stripe_type: (e && e.type) || null,
+      stripe_code: (e && e.code) || null,
+      acct_suffix: m ? m[0].slice(-5) : null,
+      stripe_request_id: (e && e.requestId) || null,
+    });
+    Promise.resolve(audit(null, 'system', 'stripe_connect_failure', detail)).catch(() => {});
+  } catch (_) { /* diag must never break the request path */ }
 }
 
 /** The error the route layer turns into the structured 502 body. */

@@ -171,7 +171,21 @@ app.get('/start', (req, res) => res.sendFile(path.join(webDir, 'start.html')));
 app.get('/ads.txt', (req, res) => res.sendFile(path.join(siteDir, 'ads.txt')));
 app.get('/admin', (req, res) => res.sendFile(path.join(webDir, 'admin.html')));
 
-app.get('/api/health', (req, res) =>
+app.get('/api/health', async (req, res) => {
+  // last_stripe_failure: redacted diag mirror of the most recent Stripe
+  // Connect failure (see connect.js logStripeFailure). Lets operators read
+  // the failure class through the edge even when the 502 response is eaten.
+  let lastStripeFailure = null;
+  try {
+    const r = await pool.query(
+      "SELECT detail, created_at FROM audit_log WHERE event = 'stripe_connect_failure' ORDER BY id DESC LIMIT 1"
+    );
+    if (r.rows.length) {
+      let parsed = null;
+      try { parsed = JSON.parse(r.rows[0].detail); } catch (_) { parsed = null; }
+      lastStripeFailure = Object.assign({}, parsed, { at: r.rows[0].created_at });
+    }
+  } catch (_) { /* health must never fail on the diag read */ }
   res.json({
     ok: true,
     simulation: config.simulation,
@@ -179,8 +193,9 @@ app.get('/api/health', (req, res) =>
     git_sha: buildMeta.gitSha,
     boot_time: buildMeta.bootTime,
     request_id: req.requestId,
-  })
-);
+    last_stripe_failure: lastStripeFailure,
+  });
+});
 
 app.use((err, req, res, next) => {
   // Client-safe errors (Jan 1, 2027 hardening): the full error (which may
