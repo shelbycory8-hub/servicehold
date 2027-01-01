@@ -24,12 +24,19 @@ module.exports = {
   },
   // Accounts v2 (Connect) transport — see api/src/stripe-v2.js. The
   // pinned stripe-node v16 has no v2 surface, so the v2 endpoints are
-  // called directly with this pinned API version: 2025-04-30.basil is
-  // the first named API version that serves /v2/core/*. Override via
-  // STRIPE_V2_API_VERSION only if Stripe retires it. STRIPE_V2_BASE_URL
-  // exists for failure-injection tests against a stub server.
+  // called directly with this pinned API version. /v2/core/* is a
+  // public-preview feature: Stripe REQUIRES an explicit `.preview`
+  // Stripe-Version header — the GA twin (2025-04-30.basil) is answered
+  // with HTTP 404 not_found ("you must explicitly specify a .preview
+  // Stripe-Version"), observed live Jan 1, 2027 (Stripe request
+  // req_v2TJXiNJWY3hX4NDI). The current preview version per
+  // docs.stripe.com/sdks/versioning and the Connect create-account
+  // guides (which show it on POST /v2/core/accounts) is
+  // 2026-12-16.preview. Override via STRIPE_V2_API_VERSION if Stripe
+  // moves the preview forward. STRIPE_V2_BASE_URL exists for
+  // failure-injection tests against a stub server.
   stripeV2: {
-    apiVersion: process.env.STRIPE_V2_API_VERSION || '2025-04-30.basil',
+    apiVersion: process.env.STRIPE_V2_API_VERSION || '2026-12-16.preview',
     baseUrl: (process.env.STRIPE_V2_BASE_URL || 'https://api.stripe.com').replace(/\/$/, ''),
   },
   // Transactional email (Resend). When RESEND_API_KEY is unset the mailer
