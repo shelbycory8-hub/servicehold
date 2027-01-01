@@ -26,7 +26,7 @@
 <body>
 <!-- MSLINK-LAUNCH-BANNER:START -->
 <div id="mslink-launch-banner" role="region" aria-label="MSLink launch announcement">
-  <span id="mlb-text">MSLink is opening today &mdash; provider sign-ups are open now. Full payment service goes live in: <strong id="mlb-countdown">--:--:--</strong></span>
+  <span id="mlb-text">MSLink is opening tomorrow &mdash; provider sign-ups are open now. Full payment service goes live Saturday, Jan 2 in: <strong id="mlb-countdown">--:--:--</strong></span>
   <button type="button" id="mlb-close" aria-label="Dismiss announcement">&times;</button>
 </div>
 <style>
@@ -38,9 +38,9 @@
 </style>
 <script>
 (function () {
-  // Launch target: Jan 1, 2027, 1:35 p.m. America/Chicago (CST = UTC-6).
+  // Launch target: Jan 2, 2027, 12:00 p.m. America/Chicago (CST = UTC-6).
   // To extend the launch time, change this one line (keep the UTC ISO format).
-  var LAUNCH_TARGET_ISO = "2027-01-01T19:35:00Z";
+  var LAUNCH_TARGET_ISO = "2027-01-02T18:00:00Z";
   var banner = document.getElementById('mslink-launch-banner');
   if (!banner) return;
   try {
@@ -168,7 +168,7 @@
     </div>
   </div>
 </main>
-<footer>MSLink — payment protection for local services. <a href="/site/">About MSLink</a></footer>
+<footer>MSLink — payment protection for local services. MSLink is owned and operated by Yawma Inc. <a href="/site/">About MSLink</a></footer>
 
 <script>
 const $ = id => document.getElementById(id);
