@@ -7,6 +7,19 @@ const config = require('./config');
 require('./decode-assets').decodeAssets();
 
 const app = express();
+
+// Process-level safety nets (Jan 1, 2027 hardening): this app runs as a
+// SINGLE small instance, so any unhandled rejection (Node's default is to
+// crash) or stray 'error' event takes the whole API down and clients see a
+// platform-edge 502 with nothing in the logs. Log every such event with its
+// stack so the cause is diagnosable, and keep serving.
+process.on('unhandledRejection', (reason) => {
+  console.error('[process] unhandledRejection:', reason && reason.stack ? reason.stack : reason);
+});
+process.on('uncaughtException', (err) => {
+  console.error('[process] uncaughtException:', err && err.stack ? err.stack : err);
+});
+
 app.use(cors());
 
 // Stripe webhook needs the RAW body for signature verification — mount it

@@ -212,6 +212,9 @@ router.post('/connect/onboard', async (req, res) => {
     const out = await require('../connect').createOnboardingLink(await me(req));
     res.json(out);
   } catch (e) {
+    // Log server-side (Jan 1, 2027 hardening): previously this catch logged
+    // nothing, so a production failure left no trace in the app logs.
+    console.error(`[connect] onboard failed for provider ${req.user && req.user.id}:`, e && e.message ? e.message : e);
     res.status(502).json({ error: 'Could not start payout setup: ' + e.message });
   }
 });
@@ -220,6 +223,7 @@ router.get('/connect/status', async (req, res) => {
   try {
     res.json({ connect: await require('../connect').onboardingStatus(await me(req)) });
   } catch (e) {
+    console.error(`[connect] status failed for provider ${req.user && req.user.id}:`, e && e.message ? e.message : e);
     res.status(502).json({ error: 'Could not read payout account status: ' + e.message });
   }
 });

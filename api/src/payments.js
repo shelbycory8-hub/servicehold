@@ -25,7 +25,16 @@ const { pool, audit } = require('./db');
 
 let stripe = null;
 if (!config.simulation) {
-  stripe = require('stripe')(config.stripe.secretKey);
+  // Explicit network behaviour (hardened Jan 1, 2027 after the production
+  // Connect-onboard edge-502 incident): stripe-node's defaults are an 80s
+  // timeout and no automatic retries, and client creation here previously
+  // passed NO options at all. A bounded timeout plus retries means a sick
+  // Stripe connection fails as a catchable error the routes can log and
+  // answer with JSON — never as a silently dropped request.
+  stripe = require('stripe')(config.stripe.secretKey, {
+    timeout: 30000,
+    maxNetworkRetries: 2,
+  });
 }
 
 /**

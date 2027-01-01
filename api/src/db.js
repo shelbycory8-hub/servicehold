@@ -46,6 +46,16 @@ if (config.databaseUrl) {
   usingMem = true;
 }
 
+// An idle pooled client that errors (managed-PostgreSQL connection drops are
+// routine on hosted plans) emits 'error' on the Pool. With NO listener, Node
+// treats that as an uncaught exception and KILLS THE PROCESS — if it happens
+// while a request is in flight, the client sees a platform-edge 502 with
+// nothing in the app logs (the leading suspect in the Jan 1, 2027 Connect
+// onboard incident). Log pool errors and keep the process alive instead.
+pool.on('error', (err) => {
+  console.error('[db] idle pool client error (process kept alive):', err && err.message ? err.message : err);
+});
+
 async function initDb() {
   let schema = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
   // Strip SQL comments (pg-mem's parser mishandles inline comments), then
