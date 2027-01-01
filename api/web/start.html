@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Get Started — MSLink</title>
+<link rel="stylesheet" href="/web-assets/style.css">
+<style>
+  label { display:block; font-size:13.5px; font-weight:600; color:var(--navy); margin:12px 0 5px; }
+  input, textarea { width:100%; box-sizing:border-box; padding:11px 12px; border:1.5px solid var(--line);
+    border-radius:10px; font-size:15px; font-family:inherit; background:#fff; }
+  input:focus, textarea:focus { outline:none; border-color:var(--navy); }
+  .err { color:var(--warn); font-size:14px; margin-top:10px; min-height:18px; }
+  .paylink { word-break:break-all; background:var(--offwhite); border-radius:10px; padding:12px; font-size:14.5px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
+  .row button { flex:1; min-width:140px; }
+  .jobline { padding:12px 0; border-bottom:1px dashed var(--line); }
+  .jobline:last-child { border-bottom:none; }
+  .jobline .t { font-weight:700; color:var(--navy); }
+  .jobline .m { font-size:13.5px; color:var(--muted); margin-top:2px; }
+  .jobline a { font-size:13.5px; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .linkbtn { background:none; border:none; color:var(--navy); text-decoration:underline; cursor:pointer; font-size:14px; padding:0; }
+</style>
+</head>
+<body>
+<header><div class="logo">MS<span>Link</span></div></header>
+<main>
+  <div id="simBanner"></div>
+
+  <!-- Signed-out view -->
+  <div id="authView">
+    <div class="card">
+      <h1>Run your jobs from any browser.</h1>
+      <p class="note" style="font-size:15px">Create your free business account, send a payment link,
+      and get paid when your customer confirms the work. No app download — MSLink works right here
+      on your phone or computer. Your customers never need an account; they just use the link you send them.</p>
+    </div>
+    <div class="card">
+      <h2>Create your account</h2>
+      <label for="rBiz">Business name</label>
+      <input id="rBiz" autocomplete="organization" placeholder="e.g. Styles by Dee">
+      <label for="rOwner">Your name</label>
+      <input id="rOwner" autocomplete="name">
+      <label for="rEmail">Email</label>
+      <input id="rEmail" type="email" autocomplete="email">
+      <label for="rPhone">Phone (optional)</label>
+      <input id="rPhone" type="tel" autocomplete="tel">
+      <label for="rPass">Password</label>
+      <input id="rPass" type="password" autocomplete="new-password">
+      <div class="err" id="rErr"></div>
+      <button class="btn-gold" id="rBtn" style="width:100%">Create account</button>
+      <p class="note" style="margin-top:10px">Free to start. You only pay the transaction fee when a payment is released.</p>
+    </div>
+    <div class="card">
+      <h2>Already have an account?</h2>
+      <label for="lEmail">Email</label>
+      <input id="lEmail" type="email" autocomplete="email">
+      <label for="lPass">Password</label>
+      <input id="lPass" type="password" autocomplete="current-password">
+      <div class="err" id="lErr"></div>
+      <button class="btn-primary" id="lBtn" style="width:100%">Log in</button>
+    </div>
+  </div>
+
+  <!-- Signed-in view -->
+  <div id="dashView" class="hidden">
+    <div class="card">
+      <div class="topbar">
+        <h2 id="bizName" style="margin:0">Your business</h2>
+        <button class="linkbtn" id="logoutBtn">Log out</button>
+      </div>
+      <p class="note">Create a payment link for a job or an order, send it to your customer, and the
+      money stays held until they confirm. Then it releases to you.</p>
+    </div>
+    <div class="card">
+      <h2>New payment link</h2>
+      <label for="oTitle">Service or product</label>
+      <input id="oTitle" placeholder="e.g. Knotless braids, medium — or — 26in curly wig">
+      <label for="oCust">Customer name</label>
+      <input id="oCust">
+      <label for="oEmail">Customer email (optional)</label>
+      <input id="oEmail" type="email">
+      <label for="oAmount">Amount (USD)</label>
+      <input id="oAmount" type="number" min="1" max="10000" step="0.01" placeholder="150.00">
+      <label for="oAgree">Agreement / notes (optional)</label>
+      <textarea id="oAgree" rows="3" placeholder="What exactly is included, timing, anything you both agreed to"></textarea>
+      <div class="err" id="oErr"></div>
+      <button class="btn-gold" id="oBtn" style="width:100%">Create payment link</button>
+      <div id="newLink" class="hidden" style="margin-top:14px">
+        <p class="note" style="font-weight:700;color:var(--navy)">Your customer's payment link:</p>
+        <div class="paylink" id="newLinkUrl"></div>
+        <div class="row">
+          <button class="btn-primary" id="copyBtn">Copy link</button>
+          <button class="btn-gold" id="openBtn">Open customer page</button>
+        </div>
+        <img id="qrImg" alt="QR code for the payment link" style="display:none;margin:14px auto 0;max-width:180px">
+      </div>
+    </div>
+    <div class="card">
+      <h2>Your jobs &amp; orders</h2>
+      <div id="jobList"><p class="note">Loading…</p></div>
+    </div>
+  </div>
+</main>
+<footer>MSLink — payment protection for local services. <a href="/site/">About MSLink</a></footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const token = () => localStorage.getItem('mslink_token') || '';
+const money = c => '$' + (c/100).toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2});
+
+fetch('/api/health').then(r => r.json()).then(h => {
+  if (h && h.simulation) $('simBanner').innerHTML =
+    '<div class="sim-badge">PREVIEW MODE — the full flow works, but payments are simulated while final banking setup is completed. No real money moves yet.</div>';
+}).catch(()=>{});
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { 'Content-Type': 'application/json',
+    ...(token() ? { Authorization: 'Bearer ' + token() } : {}), ...(opts.headers||{}) } });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || ('Request failed (' + r.status + ')'));
+  return data;
+}
+
+function showDash() {
+  $('authView').classList.add('hidden');
+  $('dashView').classList.remove('hidden');
+  loadJobs();
+}
+function showAuth() {
+  $('dashView').classList.add('hidden');
+  $('authView').classList.remove('hidden');
+}
+
+$('rBtn').onclick = async () => {
+  $('rErr').textContent = '';
+  try {
+    const d = await api('/api/auth/provider/register', { method: 'POST', body: JSON.stringify({
+      business_name: $('rBiz').value.trim(), owner_name: $('rOwner').value.trim(),
+      email: $('rEmail').value.trim(), phone: $('rPhone').value.trim(), password: $('rPass').value }) });
+    localStorage.setItem('mslink_token', d.token);
+    $('bizName').textContent = d.provider.business_name;
+    showDash();
+  } catch (e) { $('rErr').textContent = e.message; }
+};
+
+$('lBtn').onclick = async () => {
+  $('lErr').textContent = '';
+  try {
+    const d = await api('/api/auth/provider/login', { method: 'POST', body: JSON.stringify({
+      email: $('lEmail').value.trim(), password: $('lPass').value }) });
+    localStorage.setItem('mslink_token', d.token);
+    $('bizName').textContent = d.provider.business_name;
+    showDash();
+  } catch (e) { $('lErr').textContent = e.message; }
+};
+
+$('logoutBtn').onclick = () => { localStorage.removeItem('mslink_token'); location.reload(); };
+
+let lastLink = '';
+$('oBtn').onclick = async () => {
+  $('oErr').textContent = '';
+  const amt = Math.round(parseFloat($('oAmount').value) * 100);
+  if (!Number.isInteger(amt) || amt <= 0) { $('oErr').textContent = 'Enter an amount over $0.'; return; }
+  try {
+    const d = await api('/api/provider/orders', { method: 'POST', body: JSON.stringify({
+      service_title: $('oTitle').value.trim(), customer_name: $('oCust').value.trim(),
+      customer_email: $('oEmail').value.trim(), amount_cents: amt, agreement: $('oAgree').value.trim() }) });
+    lastLink = d.order.pay_url;
+    $('newLinkUrl').textContent = lastLink;
+    $('newLink').classList.remove('hidden');
+    const qr = $('qrImg');
+    try {
+      const r = await fetch('/api/provider/orders/' + d.order.id + '/qr', { headers: { Authorization: 'Bearer ' + token() } });
+      if (r.ok) { const b = await r.blob(); qr.src = URL.createObjectURL(b); qr.style.display = 'block'; }
+    } catch (e) { /* QR is a bonus; the link is what matters */ }
+    loadJobs();
+  } catch (e) { $('oErr').textContent = e.message; }
+};
+$('copyBtn').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(lastLink); $('copyBtn').textContent = 'Copied'; setTimeout(()=>$('copyBtn').textContent='Copy link', 1500); };
+$('openBtn').onclick = () => { if (lastLink) window.open(lastLink, '_blank'); };
+
+async function loadJobs() {
+  try {
+    const me = await api('/api/auth/provider/me');
+    $('bizName').textContent = me.provider.business_name;
+    const d = await api('/api/provider/orders');
+    if (!d.orders.length) { $('jobList').innerHTML = '<p class="note">No jobs yet. Create your first payment link above.</p>'; return; }
+    $('jobList').innerHTML = d.orders.map(o =>
+      '<div class="jobline"><div class="t">' + esc(o.service_title) + ' — ' + money(o.amount_cents) + '</div>' +
+      '<div class="m">' + esc(o.customer_name) + ' · <span class="status ' + esc(o.status) + '">' + esc(o.status.replace(/_/g,' ')) + '</span></div>' +
+      '<a href="' + o.pay_url + '" target="_blank" rel="noopener">Customer payment page</a></div>').join('');
+  } catch (e) {
+    localStorage.removeItem('mslink_token');
+    showAuth();
+  }
+}
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+if (token()) showDash();
+</script>
+</body>
+</html>
