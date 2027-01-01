@@ -1,0 +1,82 @@
+'use strict';
+const express = require('express');
+const cors = require('cors');
+const path = require('path');
+const { initDb, pool, audit } = require('./db');
+const config = require('./config');
+
+const app = express();
+app.use(cors());
+
+// Stripe webhook needs the RAW body for signature verification — mount it
+// before the JSON parser.
+app.post('/api/webhooks/stripe', express.raw({ type: 'application/json' }), async (req, res) => {
+  const payments = require('./payments');
+  if (config.simulation || !payments.stripe) {
+    return res.status(200).json({ received: true, simulated: true });
+  }
+  const sig = req.headers['stripe-signature'];
+  let event;
+  try {
+    event = payments.stripe.webhooks.constructEvent(req.body, sig, config.stripe.webhookSecret);
+  } catch (e) {
+    return res.status(400).json({ error: 'Webhook signature verification failed' });
+  }
+  try {
+    const obj = event.data.object;
+    const orderId = obj.metadata && obj.metadata.order_id ? Number(obj.metadata.order_id) : null;
+    if (event.type === 'payment_intent.succeeded' && orderId) {
+      const r = await pool.query('SELECT * FROM orders WHERE id=$1', [orderId]);
+      if (r.rows.length) await payments.markSecured(r.rows[0], obj.latest_charge || '');
+    } else if (event.type === 'charge.refunded' && orderId) {
+      await audit(orderId, 'stripe-webhook', 'charge_refunded', obj.id);
+    } else if (event.type === 'transfer.created') {
+      await audit(orderId, 'stripe-webhook', 'transfer_created', obj.id);
+    } else {
+      await audit(orderId, 'stripe-webhook', event.type, obj.id || '');
+    }
+  } catch (e) {
+    console.error('[webhook]', e.message);
+  }
+  res.json({ received: true });
+});
+
+app.use(express.json());
+app.use('/api/auth', require('./routes/auth'));
+app.use('/api/provider', require('./routes/provider'));
+app.use('/api/admin', require('./routes/admin'));
+app.use('/api', require('./routes/public')); // /pay/:token..., /files/:name
+
+// Customer web pages (Phase 3) — served by the API. The token in the URL
+// selects the order; the pages call the /api/pay/:token endpoints.
+const webDir = path.join(__dirname, '..', '..', 'web');
+app.use('/web-assets', express.static(webDir));
+app.use('/site', express.static(path.join(__dirname, '..', '..', 'site')));
+app.get('/pay/:token', (req, res) => res.sendFile(path.join(webDir, 'pay.html')));
+app.get('/job/:token', (req, res) => res.sendFile(path.join(webDir, 'job.html')));
+app.get('/', (req, res) => res.sendFile(path.join(webDir, 'index.html')));
+
+app.get('/api/health', (req, res) =>
+  res.json({ ok: true, simulation: config.simulation, fee: config.fees })
+);
+
+app.use((err, req, res, next) => {
+  console.error(err);
+  res.status(500).json({ error: 'Internal error: ' + err.message });
+});
+
+if (require.main === module) {
+  initDb()
+    .then(() => {
+      app.listen(config.port, () => {
+        console.log(`ServiceHold API listening on http://localhost:${config.port}`);
+        console.log(config.simulation
+          ? '[mode] SIMULATION — no Stripe keys configured; mock ledger in use. Every page is badged accordingly.'
+          : '[mode] STRIPE TEST MODE — charges on the platform account, transfers only on release.');
+        console.log(`[fees] payer=${config.fees.payer} percent=${config.fees.percent} flat_cents=${config.fees.flatCents} split_customer_percent=${config.fees.splitCustomerPercent}`);
+      });
+    })
+    .catch((e) => { console.error('DB init failed:', e); process.exit(1); });
+}
+
+module.exports = app;

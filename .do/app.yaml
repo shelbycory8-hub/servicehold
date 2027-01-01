@@ -1,0 +1,23 @@
+name: servicehold
+region: nyc
+services:
+  - name: api
+    github:
+      repo: shelbycory8-hub/servicehold
+      branch: main
+      deploy_on_push: true
+    source_dir: /api
+    environment_slug: node-js
+    run_command: npm start
+    instance_count: 1
+    instance_size_slug: basic-xxs
+    http_port: 8080
+    envs:
+      - key: DATABASE_URL
+        value: ${db.DATABASE_URL}
+      - key: PUBLIC_BASE_URL
+        value: ${APP_URL}
+databases:
+  - name: db
+    engine: PG
+    production: false

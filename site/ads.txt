@@ -1,0 +1,6 @@
+# ads.txt — ServiceHold
+# Placeholder only. Cory has no Google AdSense publisher ID yet.
+# After AdSense approval, add the authorized line in this form:
+# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0
+# Do NOT add any publisher ID before approval — a fake ads.txt can get an
+# account flagged.

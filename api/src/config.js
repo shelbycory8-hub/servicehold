@@ -1,0 +1,55 @@
+'use strict';
+require('dotenv').config();
+
+function num(v, dflt) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : dflt;
+}
+
+const feePayerRaw = (process.env.FEE_PAYER || 'split').toLowerCase();
+const feePayer = ['provider', 'customer', 'split'].includes(feePayerRaw) ? feePayerRaw : 'provider';
+
+module.exports = {
+  port: num(process.env.PORT, 3200),
+  // Per-job cap (Cory's decision, Jan 1, 2027): contractor jobs commonly run
+  // $5,000–$6,000; $10,000 is the ceiling for a single protected job.
+  maxJobAmountCents: Math.round(num(process.env.MAX_JOB_AMOUNT_CENTS, 1000000)),
+  databaseUrl: process.env.DATABASE_URL || '',
+  jwtSecret: process.env.JWT_SECRET || 'dev-only-secret-change-me',
+  publicBaseUrl: (process.env.PUBLIC_BASE_URL || 'http://localhost:3200').replace(/\/$/, ''),
+  stripe: {
+    secretKey: process.env.STRIPE_SECRET_KEY || '',
+    publishableKey: process.env.STRIPE_PUBLISHABLE_KEY || '',
+    webhookSecret: process.env.STRIPE_WEBHOOK_SECRET || '',
+  },
+  // Simulation mode whenever no Stripe secret key is configured.
+  get simulation() {
+    return !this.stripe.secretKey;
+  },
+  fees: {
+    payer: feePayer, // 'provider' | 'customer' | 'split'
+    // Shipped defaults = Cory's chosen launch pricing (decided Jan 1, 2027):
+    // 3% + $2.00 flat, split 50/50 between customer and provider.
+    // The fee is earned ONLY when a payment is RELEASED — refunded or
+    // never-completed jobs are charged no fee (see payments.js).
+    percent: num(process.env.PLATFORM_FEE_PERCENT, 3),
+    flatCents: Math.round(num(process.env.PLATFORM_FEE_FLAT_CENTS, 200)),
+    splitCustomerPercent: Math.min(100, Math.max(0, num(process.env.FEE_SPLIT_CUSTOMER_PERCENT, 50))),
+  },
+  // Pro plan (Cory's pricing decisions, Jan 1, 2027; repriced later the
+  // same day). Pro members pay a flat $10/month subscription and a reduced
+  // per-job fee ($2.00 + 1%, still split 50/50, released payments only).
+  // A free PRO_TRIAL_DAYS-day trial at Pro fee rates runs first; when the
+  // trial ends the $10/month charge starts automatically. The earlier
+  // intro tier ($9.99/mo for 3 months, then $19/mo) was retired — intro
+  // fields remain for config compatibility, set equal to the flat price
+  // with zero intro months so there is effectively one price.
+  pro: {
+    priceCents: Math.round(num(process.env.PRO_PRICE_CENTS, 1000)),
+    introPriceCents: Math.round(num(process.env.PRO_INTRO_PRICE_CENTS, 1000)),
+    introMonths: Math.round(num(process.env.PRO_INTRO_MONTHS, 0)),
+    feeFlatCents: Math.round(num(process.env.PRO_FEE_FLAT_CENTS, 200)),
+    feePercent: num(process.env.PRO_FEE_PERCENT, 1),
+    trialDays: Math.round(num(process.env.PRO_TRIAL_DAYS, 3)),
+  },
+};

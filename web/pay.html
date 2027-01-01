@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ServiceHold — Secure your service</title>
+<link rel="stylesheet" href="/web-assets/style.css">
+</head>
+<body>
+<header><div class="logo">Service<span>Hold</span></div></header>
+<div id="simBadge" class="sim-badge hidden">SIMULATION — no real payment</div>
+<main>
+  <div class="card">
+    <h1 id="serviceTitle">Loading…</h1>
+    <div class="biz" id="businessName"></div>
+    <div class="agreement" id="agreement"></div>
+  </div>
+  <div class="card">
+    <h2>Payment summary</h2>
+    <div id="lines"></div>
+    <div class="line total"><span>Total</span><span id="total"></span></div>
+    <p class="note" style="margin-top:12px">
+      🔒 <strong>How ServiceHold protects you:</strong> your payment is held securely
+      and is <strong>only released to the business when you confirm the work is done</strong>.
+      If something is wrong, you can dispute instead — the money stays put while it is reviewed.
+    </p>
+    <button class="btn-primary" id="payBtn">Pay securely</button>
+    <p class="note" id="payMsg"></p>
+  </div>
+  <p class="note" style="text-align:center">No app download and no account needed. Keep this link — it is also your receipt and status page.</p>
+</main>
+<footer>ServiceHold — payment protection for local services.</footer>
+<script>
+const token = location.pathname.split('/').pop();
+const $ = (id) => document.getElementById(id);
+async function load() {
+  const r = await fetch('/api/pay/' + token);
+  if (!r.ok) { $('serviceTitle').textContent = 'This payment link was not found.'; $('payBtn').disabled = true; return; }
+  const o = await r.json();
+  if (o.simulated) $('simBadge').classList.remove('hidden');
+  $('serviceTitle').textContent = o.service_title;
+  $('businessName').textContent = o.business_name;
+  $('agreement').textContent = o.agreement || '';
+  $('lines').innerHTML = o.lines.map(l =>
+    `<div class="line"><span>${l.label}</span><span>${l.amount}</span></div>`).join('');
+  $('total').textContent = o.total;
+  if (o.status !== 'awaiting_payment') {
+    $('payBtn').disabled = true;
+    $('payBtn').textContent = 'Already paid — view status';
+    $('payBtn').onclick = () => location.href = '/job/' + token;
+    $('payMsg').textContent = 'This order is ' + o.status.replace('_', ' ') + '.';
+  }
+}
+$('payBtn').onclick = async () => {
+  $('payBtn').disabled = true;
+  $('payMsg').textContent = 'Processing…';
+  const r = await fetch('/api/pay/' + token + '/charge', { method: 'POST' });
+  const data = await r.json();
+  if (!r.ok) { $('payMsg').textContent = data.error || 'Payment failed.'; $('payBtn').disabled = false; return; }
+  if (data.simulated) { location.href = '/job/' + token; return; }
+  // Stripe mode: the server returns a client_secret; a production page
+  // confirms it with Stripe.js here, then lands on the status page.
+  await fetch('/api/pay/' + token + '/confirm-paid', { method: 'POST' });
+  location.href = '/job/' + token;
+};
+load();
+</script>
+</body>
+</html>
