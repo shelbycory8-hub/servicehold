@@ -168,6 +168,7 @@ app.get('/pay/:token', (req, res) => res.sendFile(path.join(webDir, 'pay.html'))
 app.get('/job/:token', (req, res) => res.sendFile(path.join(webDir, 'job.html')));
 app.get('/', (req, res) => res.sendFile(path.join(webDir, 'index.html')));
 app.get('/start', (req, res) => res.sendFile(path.join(webDir, 'start.html')));
+app.get('/ads.txt', (req, res) => res.sendFile(path.join(siteDir, 'ads.txt')));
 app.get('/admin', (req, res) => res.sendFile(path.join(webDir, 'admin.html')));
 
 app.get('/api/health', (req, res) =>
