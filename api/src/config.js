@@ -40,10 +40,12 @@ module.exports = {
     payer: feePayer, // 'provider' | 'customer' | 'split'
     // Shipped defaults = Cory's chosen launch pricing (decided Jan 1, 2027):
     // 3% + $2.00 flat, split 50/50 between customer and provider.
+    // UPDATED Jan 1, 2027 (later): standard-tier flat fee reduced to $1.00
+    // (3% + $1.00). Pro tier is unchanged ($2.00 + 1%).
     // The fee is earned ONLY when a payment is RELEASED — refunded or
     // never-completed jobs are charged no fee (see payments.js).
     percent: num(process.env.PLATFORM_FEE_PERCENT, 3),
-    flatCents: Math.round(num(process.env.PLATFORM_FEE_FLAT_CENTS, 200)),
+    flatCents: Math.round(num(process.env.PLATFORM_FEE_FLAT_CENTS, 100)),
     splitCustomerPercent: Math.min(100, Math.max(0, num(process.env.FEE_SPLIT_CUSTOMER_PERCENT, 50))),
   },
   // Pro plan (Cory's pricing decisions, Jan 1, 2027; repriced later the

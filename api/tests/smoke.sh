@@ -19,17 +19,17 @@ check "provider register returns token" '"token"' "$REG"
 ORDER=$(curl -s -X POST $BASE/api/provider/orders -H "Authorization: Bearer $PTOKEN" -H 'Content-Type: application/json' \
   -d '{"customer_name":"Smoke Customer","customer_email":"smoke@example.com","service_title":"Silk Press","agreement":"Silk press, Friday 2pm.","amount_cents":10000}')
 check "order created" '"pay_url"' "$ORDER"
-# $100.00 at 3% + $2.00 flat = $5.00 fee; split 50/50 => customer share 250, provider share 250
-check "fee snapshot total 500" '"fee_total_cents":500' "$ORDER"
-check "fee snapshot customer share 250" '"fee_customer_cents":250' "$ORDER"
-check "fee snapshot provider share 250" '"fee_provider_cents":250' "$ORDER"
-check "customer total 10250" '"customer_total_cents":10250' "$ORDER"
+# $100.00 at 3% + $1.00 flat = $4.00 fee; split 50/50 => customer share 200, provider share 200
+check "fee snapshot total 400" '"fee_total_cents":400' "$ORDER"
+check "fee snapshot customer share 200" '"fee_customer_cents":200' "$ORDER"
+check "fee snapshot provider share 200" '"fee_provider_cents":200' "$ORDER"
+check "customer total 10200" '"customer_total_cents":10200' "$ORDER"
 PAYTOKEN=$(echo "$ORDER" | sed -n 's/.*"pay_token":"\([^"]*\)".*/\1/p')
 OID=$(echo "$ORDER" | sed -n 's/.*"id":\([0-9]*\).*/\1/p' | head -1)
 
 VIEW=$(curl -s $BASE/api/pay/$PAYTOKEN)
 check "pay page shows Transaction fee line" '"label":"Transaction fee"' "$VIEW"
-check 'pay page total is 102.50' '"total":"$102.50"' "$VIEW"
+check 'pay page total is 102.00' '"total":"$102.00"' "$VIEW"
 
 CHARGE=$(curl -s -X POST $BASE/api/pay/$PAYTOKEN/charge)
 check "simulation charge secures payment" '"simulated":true' "$CHARGE"
@@ -45,8 +45,8 @@ check "completion submitted" '"ok":true' "$COMP"
 CONF=$(curl -s -X POST $BASE/api/pay/$PAYTOKEN/confirm)
 check "customer confirm releases" '"status":"released"' "$CONF"
 PAYOUTS=$(curl -s $BASE/api/provider/payouts -H "Authorization: Bearer $PTOKEN")
-check "payout itemizes provider fee deduction 250" '"fee_cents":250' "$PAYOUTS"
-check "payout net 9750" '"net_cents":9750' "$PAYOUTS"
+check "payout itemizes provider fee deduction 200" '"fee_cents":200' "$PAYOUTS"
+check "payout net 9800" '"net_cents":9800' "$PAYOUTS"
 
 echo "--- Dispute path: pay -> dispute -> admin triage draft -> admin refund (full, incl. fee share) ---"
 ORDER2=$(curl -s -X POST $BASE/api/provider/orders -H "Authorization: Bearer $PTOKEN" -H 'Content-Type: application/json' \
@@ -90,7 +90,7 @@ TORDER=$(curl -s -X POST $BASE/api/provider/orders -H "Authorization: Bearer $TT
 check "trial jobs use pro rates" '"fee_total_cents":300' "$TORDER"
 STD=$(curl -s -X POST $BASE/api/provider/orders -H "Authorization: Bearer $PTOKEN" -H 'Content-Type: application/json' \
   -d '{"customer_name":"Std Customer","service_title":"Silk Press","agreement":"Press.","amount_cents":10000}')
-check "standard provider keeps standard rates" '"fee_total_cents":500' "$STD"
+check "standard provider keeps standard rates" '"fee_total_cents":400' "$STD"
 
 echo '--- Milestone path: 1000-dollar funded job, 50% partial release, then remainder ---'
 MORDER=$(curl -s -X POST $BASE/api/provider/orders -H "Authorization: Bearer $PTOKEN" -H 'Content-Type: application/json' \
@@ -105,8 +105,8 @@ CONF2=$(curl -s -X POST $BASE/api/pay/$MPAY/releases/$RID/confirm)
 check "partial release -> partially_released" '"status":"partially_released"' "$CONF2"
 check "remaining is 50000" '"remaining_cents":50000' "$CONF2"
 MPAYOUTS=$(curl -s $BASE/api/provider/payouts -H "Authorization: Bearer $PTOKEN")
-# fee on $500 release = 200 + 3% = 1700; provider share 850; net = 49150
-check "partial payout net 49150" '"net_cents":49150' "$MPAYOUTS"
+# fee on $500 release = 100 + 3% = 1600; provider share 800; net = 49200
+check "partial payout net 49200" '"net_cents":49200' "$MPAYOUTS"
 REL2=$(curl -s -X POST $BASE/api/provider/orders/$MOID/releases -H "Authorization: Bearer $PTOKEN" -H 'Content-Type: application/json' -d '{"amount_cents":50000,"note":"Final walkthrough done."}')
 RID2=$(echo "$REL2" | sed -n 's/.*"id":\([0-9]*\).*/\1/p' | head -1)
 CONF3=$(curl -s -X POST $BASE/api/pay/$MPAY/releases/$RID2/confirm)

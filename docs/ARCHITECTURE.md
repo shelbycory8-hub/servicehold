@@ -91,7 +91,7 @@ Total platform fee per fee event = `PLATFORM_FEE_PERCENT` of the amount +
 | Setting | Value |
 |---|---|
 | `PLATFORM_FEE_PERCENT` | 3 |
-| `PLATFORM_FEE_FLAT_CENTS` | 200 ($2.00) |
+| `PLATFORM_FEE_FLAT_CENTS` | 100 ($1.00) |
 | `FEE_PAYER` | split |
 | `FEE_SPLIT_CUSTOMER_PERCENT` | 50 |
 

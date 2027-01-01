@@ -76,7 +76,7 @@ async function main() {
   console.log('--- Scenario 1: happy path, $300 salon job ---');
   const salon = await registerProvider('salon');
   const s1 = await makePaidOrder(salon, { amount: 30000, title: 'Silk Press Deluxe', agreement: 'Silk press, Saturday 11am.' });
-  check('S1 customer charged $305.50 total', s1.order.customer_total_cents === 30550, `total=${s1.order.customer_total_cents}`);
+  check('S1 customer charged $305.00 total', s1.order.customer_total_cents === 30500, `total=${s1.order.customer_total_cents}`);
   check('S1 status SECURED after payment', s1.view.status === 'secured', s1.view.status);
   check('S1 ledger holds the full $300 service amount', s1.view.remaining_cents === 30000, `remaining=${s1.view.remaining_cents}`);
   const photoForm = new FormData();
@@ -93,10 +93,10 @@ async function main() {
   const s1Payouts = await payoutsOf(salon);
   const s1Pay = s1Payouts.payouts.find((p) => p.order_id === s1.order.id);
   check('S1 payout recorded to the correct provider', !!s1Pay, s1Pay ? 'payout #' + s1Pay.id : 'none');
-  check('S1 provider payout is $294.50', s1Pay && s1Pay.net_cents === 29450, s1Pay && `net=${s1Pay.net_cents}`);
-  check('S1 provider fee share is $5.50', s1Pay && s1Pay.fee_cents === 550, s1Pay && `fee=${s1Pay.fee_cents}`);
-  check('S1 platform fee total is $11.00 ($2 + 3%)',
-    s1.order.fee_total_cents === 1100 && s1Pay && (s1Pay.fee_cents + s1.order.fee_customer_cents) === 1100,
+  check('S1 provider payout is $295.00', s1Pay && s1Pay.net_cents === 29500, s1Pay && `net=${s1Pay.net_cents}`);
+  check('S1 provider fee share is $5.00', s1Pay && s1Pay.fee_cents === 500, s1Pay && `fee=${s1Pay.fee_cents}`);
+  check('S1 platform fee total is $10.00 ($1 + 3%)',
+    s1.order.fee_total_cents === 1000 && s1Pay && (s1Pay.fee_cents + s1.order.fee_customer_cents) === 1000,
     `order fee_total=${s1.order.fee_total_cents}`);
 
   // ---------- Scenario 2: milestone path (contractor, $1,000) ----------
@@ -117,9 +117,9 @@ async function main() {
   check('S2 $500 still secured', confPart.data.receipt.remaining_cents === 50000, `remaining=${confPart.data.receipt.remaining_cents}`);
   const s2Payouts1 = await payoutsOf(contractor);
   const s2Pay1 = s2Payouts1.payouts.find((p) => p.order_id === s2.order.id);
-  // Per-release fee on $500 = $2 + 3% = $17.00; provider share $8.50; net $491.50.
-  check('S2 partial payout net $491.50 with its own per-release fee',
-    s2Pay1 && s2Pay1.net_cents === 49150 && s2Pay1.fee_cents === 850,
+  // Per-release fee on $500 = $1 + 3% = $16.00; provider share $8.00; net $492.00.
+  check('S2 partial payout net $492.00 with its own per-release fee',
+    s2Pay1 && s2Pay1.net_cents === 49200 && s2Pay1.fee_cents === 800,
     s2Pay1 && `net=${s2Pay1.net_cents} fee=${s2Pay1.fee_cents}`);
   const rel2 = await req('POST', `/api/provider/orders/${s2.order.id}/releases`, {
     token: contractor.token, body: { amount_cents: 50000, note: 'Final walkthrough done.' },
@@ -147,8 +147,8 @@ async function main() {
   await req('POST', `/api/pay/${s3std.order.pay_token}/confirm`);
   const stdPayouts = await payoutsOf(stdProv);
   const stdPay = stdPayouts.payouts.find((p) => p.order_id === s3std.order.id);
-  // Standard fee on $200 = $2 + 3% = $8.00; provider share $4.00.
-  check('S3 standard provider fee share is $4.00 (standard rates)', stdPay && stdPay.fee_cents === 400, stdPay && `fee=${stdPay.fee_cents}`);
+  // Standard fee on $200 = $1 + 3% = $7.00; provider share $3.50.
+  check('S3 standard provider fee share is $3.50 (standard rates)', stdPay && stdPay.fee_cents === 350, stdPay && `fee=${stdPay.fee_cents}`);
 
   // ---------- Scenario 4: dispute path ----------
   console.log('--- Scenario 4: dispute path (no-show claim) ---');

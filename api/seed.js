@@ -137,20 +137,20 @@ async function main() {
   const o7 = await order(ray.id, remodelSvc, 'The Henderson Family', 600000,
     'Kitchen remodel, $6,000 total. 50% releases at midpoint (cabinets installed), balance on final walkthrough.');
   // Release math for the $3,000 milestone (standard schedule, split 50/50):
-  // fee on 300000 = 200 + 3% = 9200; provider share 4600; customer share 4600
-  // drawn from the prepaid pool; transfer = 300000 - 4600 = 295400.
+  // fee on 300000 = 100 + 3% = 9100; provider share 4550; customer share 4550
+  // drawn from the prepaid pool; transfer = 300000 - 4550 = 295450.
   const rel7 = await pool.query(
     `INSERT INTO release_requests (order_id, amount_cents, percent, note, status, fee_total_cents,
        fee_customer_cents, fee_provider_cents, fee_customer_collected_cents, stripe_transfer_id, confirmed_at)
-     VALUES ($1,300000,50,'Midpoint: cabinets installed, counters templated.','confirmed',9200,4600,4600,4600,'sim_tr_seed7',NOW()) RETURNING *`,
+     VALUES ($1,300000,50,'Midpoint: cabinets installed, counters templated.','confirmed',9100,4550,4550,4550,'sim_tr_seed7',NOW()) RETURNING *`,
     [o7.id]
   );
   await pool.query(
     `UPDATE orders SET status='partially_released', paid_at=NOW(), released_cents=300000,
-       fee_customer_collected_cents=4600 WHERE id=$1`, [o7.id]);
+       fee_customer_collected_cents=4550 WHERE id=$1`, [o7.id]);
   await pool.query(
     `INSERT INTO payouts (provider_id, order_id, release_request_id, gross_cents, fee_cents, net_cents, stripe_transfer_id, simulated)
-     VALUES ($1,$2,$3,300000,4600,295400,'sim_tr_seed7',TRUE)`,
+     VALUES ($1,$2,$3,300000,4550,295450,'sim_tr_seed7',TRUE)`,
     [ray.id, o7.id, rel7.rows[0].id]);
   await audit(o7.id, 'customer', 'customer_confirmed_partial_release', 'seed: 50% milestone');
   await audit(o6.id, 'system', 'payment_refunded', 'seed');

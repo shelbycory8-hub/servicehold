@@ -26,7 +26,7 @@ verification, store accounts and legal review belong to Cory / counsel.
       ACH has lower fees and different dispute rules than cards and may
       suit $5k+ jobs better; card-only at launch is a deliberate, reviewed
       decision, not an oversight.
-- [ ] Decide the final fee numbers (defaults already set: $2 + 3% split
+- [ ] Decide the final fee numbers (defaults already set: $1 + 3% split
       50/50; Pro $10/mo flat after a 3-day free trial, Pro fee $2 + 1%).
 - [ ] Only after all of the above and the legal review: swap in live keys,
       set a real `ADMIN_PASSWORD` and `JWT_SECRET`, serve over HTTPS.
