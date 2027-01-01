@@ -4,6 +4,7 @@ const cors = require('cors');
 const path = require('path');
 const { initDb, pool, audit } = require('./db');
 const config = require('./config');
+require('./decode-assets').decodeAssets();
 
 const app = express();
 app.use(cors());

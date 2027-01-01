@@ -4,37 +4,72 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MSLink — Payment protection for local services</title>
+<meta name="description" content="MSLink: customers pay up front, the money is held securely by our payment processor, and it releases when the customer confirms the work is done.">
 <link rel="stylesheet" href="/web-assets/style.css">
+<style>
+  header.top { display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; }
+  header.top nav { display:flex; gap:18px; flex-wrap:wrap; font-size:14.5px; }
+  header.top nav a { color:var(--navy); text-decoration:none; font-weight:600; }
+  header.top nav a.cta { background:var(--gold); padding:8px 16px; border-radius:999px; }
+  .hero2 { display:grid; grid-template-columns:1.1fr .9fr; gap:26px; align-items:center; }
+  @media (max-width:760px){ .hero2{ grid-template-columns:1fr; } }
+  .hero2 img { width:100%; border-radius:14px; display:block; }
+  .phone-frame { width:min(250px,74vw); margin:0 auto; border:9px solid #0a1526; border-radius:34px; overflow:hidden; background:#000; aspect-ratio:9/19; box-shadow:0 22px 44px rgba(15,30,54,.3); }
+  .phone-frame video { width:100%; height:100%; object-fit:cover; display:block; }
+  .secrow { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+  .secitem { background:#fdf6e7; border:1px solid #eadfc2; border-radius:12px; padding:13px 15px; font-size:13.5px; }
+  .secitem b { color:var(--navy); display:block; font-size:14px; margin-bottom:2px; }
+  .actions2 { display:flex; gap:12px; flex-wrap:wrap; margin-top:14px; }
+  .actions2 a { flex:1; min-width:170px; }
+  .actions2 button { width:100%; }
+</style>
 </head>
 <body>
-<header><div class="logo">MS<span>Link</span></div></header>
+<header class="top"><div class="logo">MS<span>Link</span></div>
+  <nav>
+    <a href="/site/how-it-works.html">How it works</a>
+    <a href="/site/#pricing">Pricing</a>
+    <a href="/site/#faq">FAQ</a>
+    <a href="/site/support.html">Customer service</a>
+    <a href="/start" class="cta">Get started</a>
+  </nav>
+</header>
 <main>
   <div class="card">
-    <h1>Get paid before you start. Pay only when it's done.</h1>
-    <p class="note" style="font-size:15px">
-      MSLink lets local service businesses — salons, barbers, stylists, nail techs —
-      take payment up front, held securely by our payment partner. The customer confirms
-      the finished work (with a photo) before the money is released. No more no-pays.
-      No more paying for work that never happened.
-    </p>
-    <p class="note">Customers pay from a simple link — no app download, no account.
-    Businesses get a payment link and QR code for every job.</p>
+    <div class="hero2">
+      <div>
+        <h1>Get paid before you start. Pay only when it's done.</h1>
+        <p class="note" style="font-size:15.5px">MSLink lets local service businesses — salons, barbers, stylists, nail techs, contractors — and online sellers take payment up front, held securely by our payment processor. The customer confirms the finished work before the money is released. No more no-pays. No more paying for work that never happened.</p>
+        <div class="actions2">
+          <a href="/start"><button class="btn-gold">Create your free account</button></a>
+          <a href="/site/how-it-works.html"><button class="btn-primary">See how it works</button></a>
+        </div>
+        <p class="note" style="margin-top:10px">Customers pay from a simple link — no app download, no account. Businesses get a payment link and QR code for every job.</p>
+      </div>
+      <div>
+        <div class="phone-frame"><video src="/site/video/mslink-explainer.mp4" poster="/site/img/poster.jpg" autoplay muted loop playsinline controls preload="metadata"></video></div>
+        <p class="note" style="text-align:center;margin-top:8px">How MSLink works, in about a minute. Tap for sound.</p>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <img src="/site/img/hero-salon.jpg" alt="A braider finishing a client's braids in a bright salon" style="width:100%;border-radius:12px;display:block;margin-bottom:14px">
+    <div class="secrow">
+      <div class="secitem"><b>Secure checkout</b>Every payment page runs over encrypted HTTPS.</div>
+      <div class="secitem"><b>Processed by Stripe</b>Payments are processed and held by our licensed payment processor. Card numbers never touch our servers.</div>
+      <div class="secitem"><b>Held until confirmed</b>Money stays held, visible to both sides, until the customer confirms.</div>
+      <div class="secitem"><b>Humans review disputes</b>A person reviews both sides while the money stays held.</div>
+    </div>
   </div>
   <div class="card">
     <h2>How it works</h2>
     <p class="note">1. The business sends a payment link for the agreed service and price.</p>
     <p class="note">2. The customer pays. The payment is held securely — not yet released.</p>
     <p class="note">3. The business does the work and uploads a completion photo.</p>
-    <p class="note">4. The customer confirms, and the payment is released. If something is
-    wrong, the customer can dispute and the payment stays held while a human reviews it.</p>
-  </div>
-  <div class="card">
-    <h2>Businesses: start here</h2>
-    <p class="note">Create your free account or log in to send a payment link. It works right in your browser — no app download.</p>
-    <a href="/start"><button class="btn-gold" style="width:100%">Create account / Log in</button></a>
-    <p class="note" style="margin-top:10px">Customers don't need an account — they just use the payment link you send them.</p>
+    <p class="note">4. The customer confirms, and the payment is released. If something is wrong, the customer can dispute and the payment stays held while a human reviews it.</p>
+    <p class="note" style="margin-top:10px">Questions? Email <a href="mailto:support@mslinkpay.com">support@mslinkpay.com</a> or visit <a href="/site/support.html">customer service</a>.</p>
   </div>
 </main>
-<footer>MSLink — payment protection for local services.</footer>
+<footer>MSLink — payment protection for local services. Payments are processed and held by Stripe under the terms agreed at signup and payment. MSLink is not an escrow service.</footer>
 </body>
 </html>

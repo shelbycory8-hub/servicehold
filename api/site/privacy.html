@@ -12,11 +12,14 @@
 <header class="site">
   <div class="wrap">
     <div class="logo">MS<span>Link</span></div>
-    <nav>
+    <button class="nav-toggle" aria-label="Open menu" onclick="document.getElementById('mainnav').classList.toggle('open')"><span></span><span></span><span></span></button>
+    <nav id="mainnav">
       <a href="how-it-works.html">How it works</a>
+      <a href="dropshippers.html">Dropshippers</a>
       <a href="index.html#pricing">Pricing</a>
       <a href="index.html#faq">FAQ</a>
-      <a href="index.html#download" class="cta">Get the app</a>
+      <a href="support.html">Customer service</a>
+      <a href="/start" class="cta">Get started</a>
     </nav>
   </div>
 </header>
@@ -102,8 +105,27 @@
 
 <footer class="site">
   <div class="wrap">
-    <div>© 2027 MSLink. Payment protection for local services.</div>
-    <div><a href="how-it-works.html">How it works</a> · <a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Service</a> · <a href="index.html">Home</a></div>
+    <div class="cols">
+      <div>
+        <div class="logo" style="margin-bottom:10px">MS<span>Link</span></div>
+        <p>Payment protection for local services. Customers pay up front, the money is held securely by our payment processor, and it releases when the customer confirms the work is done.</p>
+      </div>
+      <div>
+        <h4>Product</h4>
+        <a href="how-it-works.html">How it works</a>
+        <a href="dropshippers.html">For dropshippers</a>
+        <a href="index.html#pricing">Pricing</a>
+        <a href="/start">Get started</a>
+      </div>
+      <div>
+        <h4>Support</h4>
+        <a href="support.html">Customer service</a>
+        <a href="index.html#faq">FAQ</a>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms of Service</a>
+      </div>
+    </div>
+    <div class="fineprint">© 2027 MSLink. Payments are processed and held by Stripe, our licensed payment processor, under the terms you agree to at signup and at payment. MSLink is a payment protection service; it is not an escrow service, a bank, or a money transmitter.</div>
   </div>
 </footer>
 

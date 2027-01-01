@@ -24,7 +24,13 @@
 </style>
 </head>
 <body>
-<header><div class="logo">MS<span>Link</span></div></header>
+<header><div class="logo">MS<span>Link</span></div>
+<nav style="display:flex;gap:16px;align-items:center;font-size:14px;flex-wrap:wrap">
+  <a href="/site/how-it-works.html">How it works</a>
+  <a href="/site/#pricing">Pricing</a>
+  <a href="/site/#faq">FAQ</a>
+  <a href="/site/support.html">Customer service</a>
+</nav></header>
 <main>
   <div id="simBanner"></div>
 
@@ -48,6 +54,10 @@
       <input id="rPhone" type="tel" autocomplete="tel">
       <label for="rPass">Password</label>
       <input id="rPass" type="password" autocomplete="new-password">
+      <label style="display:flex;gap:9px;align-items:flex-start;font-weight:400;font-size:13.5px;margin-top:16px">
+        <input type="checkbox" id="rTerms" style="width:auto;margin-top:3px">
+        <span>I agree to the <a href="/site/terms.html" target="_blank" rel="noopener">Terms of Service</a> and <a href="/site/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>. I understand payments are processed and held by Stripe, our licensed payment processor, as described in the Terms.</span>
+      </label>
       <div class="err" id="rErr"></div>
       <button class="btn-gold" id="rBtn" style="width:100%">Create account</button>
       <p class="note" style="margin-top:10px">Free to start. You only pay the transaction fee when a payment is released.</p>
@@ -135,6 +145,7 @@ function showAuth() {
 
 $('rBtn').onclick = async () => {
   $('rErr').textContent = '';
+  if (!$('rTerms').checked) { $('rErr').textContent = 'Please agree to the Terms of Service and Privacy Policy to create your account.'; return; }
   try {
     const d = await api('/api/auth/provider/register', { method: 'POST', body: JSON.stringify({
       business_name: $('rBiz').value.trim(), owner_name: $('rOwner').value.trim(),
