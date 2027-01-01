@@ -64,6 +64,7 @@
 <script>
 const token = location.pathname.split('/').pop();
 const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const STATUS_NOTES = {
   awaiting_payment: 'Waiting for your payment.',
   secured: 'Your payment is held securely. It will only be released when you confirm the work is done.',
@@ -87,7 +88,7 @@ async function load() {
   pill.className = 'status ' + o.status;
   $('statusNote').textContent = STATUS_NOTES[o.status] || '';
   $('lines').innerHTML = o.lines.map(l =>
-    `<div class="line"><span>${l.label}</span><span>${l.amount}</span></div>`).join('');
+    `<div class="line"><span>${esc(l.label)}</span><span>${esc(l.amount)}</span></div>`).join('');
   $('total').textContent = o.total;
   $('receiptNote').textContent =
     (o.paid_at ? 'Paid ' + new Date(o.paid_at).toLocaleString() + '. ' : '') +
@@ -134,7 +135,7 @@ async function loadMessages() {
   const r = await fetch('/api/pay/' + token + '/messages');
   const data = await r.json();
   $('thread').innerHTML = (data.messages || []).map(m =>
-    `<div class="msg ${m.sender}"><div class="who">${m.sender === 'customer' ? 'You' : 'Business'}</div>${m.body.replace(/</g,'&lt;')}</div>`).join('')
+    `<div class="msg ${m.sender}"><div class="who">${m.sender === 'customer' ? 'You' : 'Business'}</div>${esc(m.body)}</div>`).join('')
     || '<p class="note">No messages yet.</p>';
 }
 $('confirmBtn').onclick = async () => {

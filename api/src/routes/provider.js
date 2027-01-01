@@ -1,6 +1,7 @@
 'use strict';
 const express = require('express');
 const crypto = require('crypto');
+const fs = require('fs');
 const path = require('path');
 const multer = require('multer');
 const QRCode = require('qrcode');
@@ -21,7 +22,54 @@ const upload = multer({
     filename: (req, file, cb) => cb(null, `order-${req.params.id}-${Date.now()}${path.extname(file.originalname || '.jpg')}`),
   }),
   limits: { fileSize: 10 * 1024 * 1024 },
+  // Images only (Jan 1, 2027 hardening): completion photos are served
+  // back from our own origin, so an uploaded HTML/SVG file would be a
+  // stored-XSS vector. Two-stage validation: this filter rejects by
+  // extension + declared mimetype, and the photo route additionally
+  // verifies the file's MAGIC BYTES after upload (see sniffImageType) —
+  // a client-supplied mimetype alone is never trusted.
+  fileFilter: (req, file, cb) => {
+    const okExt = /\.(jpe?g|png|webp|gif)$/i.test(file.originalname || '');
+    const okType = /^image\/(jpeg|png|webp|gif)$/.test(file.mimetype || '');
+    if (okExt && okType) return cb(null, true);
+    const err = new Error('Completion photo must be a JPG, PNG, WEBP or GIF image');
+    err.status = 400;
+    cb(err);
+  },
 });
+
+// Magic-byte (file signature) sniffing for uploaded photos — dependency
+// free. Returns 'jpeg' | 'png' | 'webp' | 'gif' | 'heic' | null based on
+// the file's actual leading bytes, ignoring its name and declared type.
+//
+// HEIC DECISION (Jan 1, 2027): HEIC is detected explicitly and REJECTED
+// by the photo route. iPhones shoot HEIC by default, but browsers cannot
+// render HEIC in an <img> tag, so accepting it would show the customer a
+// broken completion photo. The rejection message tells the provider to
+// re-send as JPG (iOS: share sheet → "Most Compatible", or Settings →
+// Camera → Formats). If browser HEIC support ever lands, revisit.
+const HEIC_BRANDS = new Set(['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'hevm', 'hevs', 'mif1', 'mif2', 'msf1']);
+function sniffImageType(filePath) {
+  let fd;
+  try {
+    fd = fs.openSync(filePath, 'r');
+    const buf = Buffer.alloc(16);
+    const n = fs.readSync(fd, buf, 0, 16, 0);
+    const b = buf.subarray(0, n);
+    if (n >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'jpeg';
+    if (n >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 &&
+        b[4] === 0x0d && b[5] === 0x0a && b[6] === 0x1a && b[7] === 0x0a) return 'png';
+    if (n >= 12 && b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP') return 'webp';
+    if (n >= 6 && (b.toString('ascii', 0, 6) === 'GIF87a' || b.toString('ascii', 0, 6) === 'GIF89a')) return 'gif';
+    if (n >= 12 && b.toString('ascii', 4, 8) === 'ftyp' && HEIC_BRANDS.has(b.toString('ascii', 8, 12))) return 'heic';
+    return null;
+  } catch (e) {
+    return null;
+  } finally {
+    if (fd !== undefined) { try { fs.closeSync(fd); } catch (e) { /* already closed */ } }
+  }
+}
+const EXT_TO_TYPE = { '.jpg': 'jpeg', '.jpeg': 'jpeg', '.png': 'png', '.webp': 'webp', '.gif': 'gif' };
 
 async function ownOrder(req, res) {
   const r = await pool.query('SELECT * FROM orders WHERE id=$1 AND provider_id=$2', [req.params.id, req.user.id]);
@@ -173,6 +221,22 @@ router.post('/orders/:id/photo', upload.single('photo'), async (req, res) => {
   const o = await ownOrder(req, res);
   if (!o) return;
   if (!req.file) return res.status(400).json({ error: 'photo file is required' });
+  // Stage 2 of the upload validation: verify the saved file's magic
+  // bytes and require them to match the extension family. Anything else
+  // (script/SVG renamed to .jpg, PNG bytes in a .jpg name, empty file)
+  // is deleted and rejected — the declared mimetype is never trusted.
+  const sniffed = sniffImageType(req.file.path);
+  const extType = EXT_TO_TYPE[path.extname(req.file.filename).toLowerCase()];
+  if (sniffed === 'heic') {
+    fs.unlink(req.file.path, () => {});
+    return res.status(400).json({
+      error: 'HEIC photos are not supported — phone browsers cannot display them. Please re-send the photo as a JPG (on iPhone: Settings → Camera → Formats → Most Compatible).',
+    });
+  }
+  if (!sniffed || sniffed !== extType) {
+    fs.unlink(req.file.path, () => {});
+    return res.status(400).json({ error: 'The uploaded file is not the image type it claims to be. Please upload a real JPG, PNG, WEBP or GIF photo.' });
+  }
   if (!['secured', 'completion_submitted'].includes(o.status)) {
     return res.status(409).json({ error: `Cannot add a completion photo while the order is ${o.status}` });
   }

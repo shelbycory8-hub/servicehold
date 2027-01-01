@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin — MSLink</title>
+<link rel="stylesheet" href="/web-assets/style.css">
+<style>
+  label { display:block; font-size:13.5px; font-weight:600; color:var(--navy); margin:12px 0 5px; }
+  input { width:100%; box-sizing:border-box; padding:11px 12px; border:1.5px solid var(--line);
+    border-radius:10px; font-size:15px; font-family:inherit; background:#fff; }
+  input:focus { outline:none; border-color:var(--navy); }
+  .err { color:var(--warn); font-size:14px; margin-top:10px; min-height:18px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
+  .row button { flex:1; min-width:130px; }
+  .jobline { padding:12px 0; border-bottom:1px dashed var(--line); }
+  .jobline:last-child { border-bottom:none; }
+  .jobline .t { font-weight:700; color:var(--navy); }
+  .jobline .m { font-size:13.5px; color:var(--muted); margin-top:2px; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .linkbtn { background:none; border:none; color:var(--navy); text-decoration:underline; cursor:pointer; font-size:14px; padding:0; width:auto; margin:0; }
+  .codes { font-family:ui-monospace, Menlo, Consolas, monospace; font-size:16px; line-height:1.9;
+    background:var(--offwhite); border-radius:10px; padding:12px 16px; columns:2; }
+  .qr { display:block; margin:12px auto; max-width:220px; }
+  .secret { font-family:ui-monospace, Menlo, Consolas, monospace; word-break:break-all;
+    background:var(--offwhite); border-radius:10px; padding:12px; font-size:14.5px; }
+</style>
+</head>
+<body>
+<header><div class="logo">MS<span>Link</span></div>
+<nav style="display:flex;gap:16px;align-items:center;font-size:14px"><span>Admin</span></nav></header>
+<main>
+  <div id="simBanner"></div>
+
+  <!-- Signed-out view -->
+  <div id="authView">
+    <div class="card">
+      <h1>Admin sign in</h1>
+      <label for="lEmail">Email</label>
+      <input id="lEmail" type="email" autocomplete="email">
+      <label for="lPass">Password</label>
+      <input id="lPass" type="password" autocomplete="current-password">
+      <div class="err" id="lErr"></div>
+      <button class="btn-primary" id="lBtn" style="width:100%">Log in</button>
+    </div>
+    <div class="card hidden" id="challengeCard">
+      <h2>Two-factor verification</h2>
+      <p class="note">Enter the 6-digit code from your authenticator app — or one of your
+      one-time recovery codes if you can't reach the app.</p>
+      <label for="cCode">Verification code</label>
+      <input id="cCode" inputmode="text" autocomplete="one-time-code" placeholder="123456 or XXXX-XXXX">
+      <div class="err" id="cErr"></div>
+      <button class="btn-gold" id="cBtn" style="width:100%">Verify and continue</button>
+    </div>
+  </div>
+
+  <!-- Signed-in view -->
+  <div id="dashView" class="hidden">
+    <div class="card">
+      <div class="topbar">
+        <h2 id="adminName" style="margin:0">Admin</h2>
+        <button class="linkbtn" id="logoutBtn">Log out</button>
+      </div>
+      <p class="note">Dispute decisions are the only admin actions that move money.
+      Decisions over $1,000 — or that push your last hour of decisions over $1,000 —
+      ask for a fresh authenticator code first.</p>
+    </div>
+
+    <div class="card hidden" id="stepupCard">
+      <h2>Confirm with your authenticator</h2>
+      <p class="note" id="stepupText">This action needs a fresh code from your authenticator app.
+      Recovery codes can't be used for this step.</p>
+      <label for="sCode">Authenticator code</label>
+      <input id="sCode" inputmode="numeric" autocomplete="one-time-code" placeholder="123456">
+      <div class="err" id="sErr"></div>
+      <div class="row">
+        <button class="btn-gold" id="sBtn">Confirm</button>
+        <button class="btn-danger" id="sCancel">Cancel</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Open disputes</h2>
+      <div id="disputeList"><p class="note">Loading…</p></div>
+    </div>
+
+    <div class="card">
+      <h2>Two-factor authentication</h2>
+      <p class="note" id="mfaStatus">Checking status…</p>
+
+      <div id="enrollBox" class="hidden">
+        <div class="row"><button class="btn-primary" id="enrollBtn">Set up authenticator</button></div>
+        <div id="enrollStep" class="hidden">
+          <p class="note">Scan this QR code with your authenticator app (or enter the secret
+          manually). This secret is shown only once.</p>
+          <img id="qrImg" class="qr" alt="Authenticator enrollment QR code">
+          <div class="secret" id="enrollSecret"></div>
+          <label for="eCode">Enter the app's current code to finish</label>
+          <input id="eCode" inputmode="numeric" autocomplete="one-time-code" placeholder="123456">
+          <div class="err" id="eErr"></div>
+          <button class="btn-gold" id="eBtn" style="width:100%">Verify and turn on</button>
+        </div>
+      </div>
+
+      <div id="codesBox" class="hidden">
+        <p class="note" style="font-weight:600;color:var(--navy)">Save these recovery codes now — they are shown only once.
+        Each one can sign you in a single time if you lose your authenticator.</p>
+        <div class="codes" id="codesList"></div>
+      </div>
+
+      <div id="mfaManage" class="hidden">
+        <label for="mStepup">Current authenticator code (needed for the changes below)</label>
+        <input id="mStepup" inputmode="numeric" autocomplete="one-time-code" placeholder="123456">
+        <div class="err" id="mErr"></div>
+        <div class="row">
+          <button class="btn-primary" id="regenBtn">New recovery codes</button>
+          <button class="btn-danger" id="disableBtn">Turn off two-factor</button>
+        </div>
+        <label for="newEmail">Change admin email</label>
+        <input id="newEmail" type="email" autocomplete="email">
+        <button class="btn-primary" id="emailBtn" style="width:100%">Update email</button>
+      </div>
+    </div>
+  </div>
+</main>
+<footer>MSLink — payment protection for local services. MSLink is owned and operated by Yawma Inc.</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const token = () => localStorage.getItem('mslink_admin_token') || '';
+const money = c => '$' + (c/100).toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2});
+
+fetch('/api/health').then(r => r.json()).then(h => {
+  if (h && h.simulation) $('simBanner').innerHTML =
+    '<div class="sim-badge">PREVIEW MODE — payments are simulated. No real money moves yet.</div>';
+}).catch(()=>{});
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { 'Content-Type': 'application/json',
+    ...(token() ? { Authorization: 'Bearer ' + token() } : {}), ...(opts.headers||{}) } });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(data.error || ('Request failed (' + r.status + ')')); e.data = data; e.status = r.status; throw e; }
+  return data;
+}
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// ---------- Login + MFA challenge ----------
+let challengeToken = '';
+$('lBtn').onclick = async () => {
+  $('lErr').textContent = '';
+  try {
+    const d = await api('/api/auth/admin/login', { method: 'POST', body: JSON.stringify({
+      email: $('lEmail').value.trim(), password: $('lPass').value }) });
+    if (d.mfa_required) {
+      challengeToken = d.challenge_token;
+      $('challengeCard').classList.remove('hidden');
+      $('cCode').focus();
+      return;
+    }
+    localStorage.setItem('mslink_admin_token', d.token);
+    showDash(d.admin);
+  } catch (e) { $('lErr').textContent = e.message; }
+};
+$('cBtn').onclick = async () => {
+  $('cErr').textContent = '';
+  try {
+    const d = await api('/api/auth/admin/mfa/verify', { method: 'POST', body: JSON.stringify({
+      challenge_token: challengeToken, code: $('cCode').value.trim() }) });
+    localStorage.setItem('mslink_admin_token', d.token);
+    challengeToken = '';
+    showDash(d.admin);
+  } catch (e) { $('cErr').textContent = e.message; }
+};
+$('logoutBtn').onclick = () => { localStorage.removeItem('mslink_admin_token'); location.reload(); };
+
+function showDash(admin) {
+  $('authView').classList.add('hidden');
+  $('dashView').classList.remove('hidden');
+  if (admin) $('adminName').textContent = admin.name || admin.email;
+  loadDisputes();
+  loadMfaStatus();
+}
+
+// ---------- Disputes + step-up prompt ----------
+let pendingResolve = null;
+async function resolveOrder(id, decision, stepupCode) {
+  try {
+    await api('/api/admin/transactions/' + id + '/resolve', { method: 'POST',
+      body: JSON.stringify({ decision, note: '', ...(stepupCode ? { stepup_code: stepupCode } : {}) }) });
+    $('stepupCard').classList.add('hidden');
+    pendingResolve = null;
+    loadDisputes();
+  } catch (e) {
+    if (e.status === 403 && e.data && e.data.step_up_required) {
+      pendingResolve = { id, decision };
+      $('stepupText').textContent = e.message;
+      $('sErr').textContent = stepupCode ? 'That code was not accepted — enter the current code.' : '';
+      $('stepupCard').classList.remove('hidden');
+      $('sCode').value = '';
+      $('sCode').focus();
+      return;
+    }
+    alert(e.message);
+  }
+}
+$('sBtn').onclick = () => { if (pendingResolve) resolveOrder(pendingResolve.id, pendingResolve.decision, $('sCode').value.trim()); };
+$('sCancel').onclick = () => { pendingResolve = null; $('stepupCard').classList.add('hidden'); };
+
+async function loadDisputes() {
+  try {
+    const d = await api('/api/admin/transactions?status=disputed');
+    if (!d.transactions.length) { $('disputeList').innerHTML = '<p class="note">No open disputes.</p>'; return; }
+    $('disputeList').innerHTML = d.transactions.map(o =>
+      '<div class="jobline"><div class="t">' + esc(o.service_title) + ' — ' + money(o.amount_cents) + '</div>' +
+      '<div class="m">' + esc(o.customer_name) + ' · ' + esc(o.business_name) + ' · order #' + o.id + '</div>' +
+      '<div class="row"><button class="btn-primary" data-rel="' + o.id + '">Release to provider</button>' +
+      '<button class="btn-danger" data-ref="' + o.id + '">Refund customer</button></div></div>').join('');
+    document.querySelectorAll('[data-rel]').forEach(b => b.onclick = () => resolveOrder(b.dataset.rel, 'release'));
+    document.querySelectorAll('[data-ref]').forEach(b => b.onclick = () => resolveOrder(b.dataset.ref, 'refund'));
+  } catch (e) {
+    localStorage.removeItem('mslink_admin_token');
+    location.reload();
+  }
+}
+
+// ---------- MFA enrollment + settings ----------
+async function loadMfaStatus() {
+  try {
+    const s = await api('/api/admin/mfa/status');
+    if (s.totp_enabled) {
+      $('mfaStatus').textContent = 'Two-factor is ON. ' + s.recovery_codes_remaining + ' recovery code(s) left unused.';
+      $('enrollBox').classList.add('hidden');
+      $('mfaManage').classList.remove('hidden');
+    } else if (s.enrollment_available) {
+      $('mfaStatus').textContent = 'Two-factor is OFF. Set it up — admin decisions can move customer money.';
+      $('enrollBox').classList.remove('hidden');
+      $('mfaManage').classList.add('hidden');
+    } else {
+      $('mfaStatus').textContent = 'Two-factor is OFF, and enrollment is unavailable on this server (no MFA encryption key configured).';
+      $('enrollBox').classList.add('hidden');
+      $('mfaManage').classList.add('hidden');
+    }
+  } catch (e) { $('mfaStatus').textContent = 'Status unavailable right now.'; }
+}
+$('enrollBtn').onclick = async () => {
+  $('eErr').textContent = '';
+  try {
+    const d = await api('/api/admin/mfa/enroll/start', { method: 'POST', body: '{}' });
+    if (d.qr_data_url) { $('qrImg').src = d.qr_data_url; $('qrImg').style.display = 'block'; }
+    else $('qrImg').style.display = 'none';
+    $('enrollSecret').textContent = d.secret;
+    $('enrollStep').classList.remove('hidden');
+  } catch (e) { $('eErr').textContent = e.message; $('enrollStep').classList.remove('hidden'); }
+};
+function showCodes(codes) {
+  $('codesList').innerHTML = codes.map(c => '<div>' + esc(c) + '</div>').join('');
+  $('codesBox').classList.remove('hidden');
+}
+$('eBtn').onclick = async () => {
+  $('eErr').textContent = '';
+  try {
+    const d = await api('/api/admin/mfa/enroll/verify', { method: 'POST', body: JSON.stringify({ code: $('eCode').value.trim() }) });
+    $('enrollStep').classList.add('hidden');
+    if (d.recovery_codes) showCodes(d.recovery_codes);
+    loadMfaStatus();
+  } catch (e) { $('eErr').textContent = e.message; }
+};
+$('regenBtn').onclick = async () => {
+  $('mErr').textContent = '';
+  try {
+    const d = await api('/api/admin/mfa/recovery/regenerate', { method: 'POST',
+      body: JSON.stringify({ stepup_code: $('mStepup').value.trim() }) });
+    if (d.recovery_codes) showCodes(d.recovery_codes);
+    loadMfaStatus();
+  } catch (e) { $('mErr').textContent = e.message; }
+};
+$('disableBtn').onclick = async () => {
+  $('mErr').textContent = '';
+  try {
+    await api('/api/admin/mfa/disable', { method: 'POST', body: JSON.stringify({ stepup_code: $('mStepup').value.trim() }) });
+    $('codesBox').classList.add('hidden');
+    loadMfaStatus();
+  } catch (e) { $('mErr').textContent = e.message; }
+};
+$('emailBtn').onclick = async () => {
+  $('mErr').textContent = '';
+  try {
+    await api('/api/admin/mfa/email', { method: 'PUT', body: JSON.stringify({
+      email: $('newEmail').value.trim(), stepup_code: $('mStepup').value.trim() }) });
+    $('mErr').textContent = '';
+    alert('Admin email updated. Use it at your next sign-in.');
+  } catch (e) { $('mErr').textContent = e.message; }
+};
+
+if (token()) showDash(null);
+</script>
+</body>
+</html>

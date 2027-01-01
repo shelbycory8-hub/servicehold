@@ -80,7 +80,11 @@ async function main() {
   check('S1 status SECURED after payment', s1.view.status === 'secured', s1.view.status);
   check('S1 ledger holds the full $300 service amount', s1.view.remaining_cents === 30000, `remaining=${s1.view.remaining_cents}`);
   const photoForm = new FormData();
-  photoForm.append('photo', new Blob(['\xff\xd8\xff\xe0e2e'], { type: 'image/jpeg' }), 'done.jpg');
+  // Real JPEG magic bytes (JFIF header) as a Uint8Array — a plain JS string
+  // would be UTF-8 encoded by Blob (U+00FF -> 0xC3 0xBF) and the bytes would
+  // NOT be a JPEG signature, which the server's magic-byte upload check
+  // (Jan 1, 2027 hardening) correctly rejects.
+  photoForm.append('photo', new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x01, 0x00, 0x48])], { type: 'image/jpeg' }), 'done.jpg');
   const photoRes = await fetch(`${BASE}/api/provider/orders/${s1.order.id}/photo`, {
     method: 'POST', headers: { Authorization: 'Bearer ' + salon.token }, body: photoForm,
   });
@@ -197,6 +201,33 @@ async function main() {
   check('S5 provider token rejected on admin endpoints', g5.status === 403, 'HTTP ' + g5.status);
   const g6 = await req('GET', '/api/provider/orders', { token: at });
   check('S5 admin token rejected on provider endpoints', g6.status === 403, 'HTTP ' + g6.status);
+
+  // ---------- Scenario 8: revenue ledger / tax export ----------
+  console.log('--- Scenario 8: revenue ledger (Yawma Inc tax records) ---');
+  const qIdx = Math.floor(new Date().getMonth() / 3);
+  const year = new Date().getFullYear();
+  const guardRes = await fetch(`${BASE}/api/admin/revenue/export.csv`, { headers: { Authorization: 'Bearer ' + salon.token } });
+  check('S8 revenue export rejects a provider token', guardRes.status === 403, 'HTTP ' + guardRes.status);
+  const csvRes = await fetch(`${BASE}/api/admin/revenue/export.csv?from=2020-01-01&to=2100-01-01&include_simulated=1`, {
+    headers: { Authorization: 'Bearer ' + at },
+  });
+  const csv = await csvRes.text();
+  check('S8 admin CSV export returns 200', csvRes.status === 200, 'HTTP ' + csvRes.status);
+  const s1Row = csv.split('\n').find((l) => l.includes('fee_earned') && l.includes(`,${s1.order.id},`));
+  check('S8 CSV has the S1 fee_earned row at $10.00 total fee', !!s1Row && s1Row.includes(',30000,1000,500,500,'), s1Row || 'row missing');
+  const s4Row = csv.split('\n').find((l) => l.includes('fee_earned') && l.includes(`,${s4.order.id},`));
+  check('S8 refunded S4 job earned NO fee (no fee_earned row)', !s4Row);
+  check('S8 CSV carries the totals block', csv.includes('TOTAL_FEES_EARNED') && csv.includes('TOTAL_MSLINK_REVENUE')
+    && csv.includes('TOTAL_PASS_THROUGH_RELEASED_NOT_INCOME'));
+  const qRes = await req('GET', `/api/admin/revenue/quarterly?year=${year}&include_simulated=1`, { token: at });
+  const q = qRes.data.quarters && qRes.data.quarters[qIdx];
+  // Scenario fees earned: S1 1000 + S2 1600 + S2 final 1550 (customer share
+  // capped at the prepaid pool — MSLink absorbs 50) + S3 pro 400 + S3 std 700.
+  check('S8 quarterly fees earned = $52.50 across scenarios', q && q.fees_earned_cents === 5250, q && `fees=${q.fees_earned_cents}`);
+  check('S8 quarterly Pro revenue is $0 (trials only, no payments)',
+    q && q.pro_revenue_cents === 0 && q.total_mslink_revenue_cents === q.fees_earned_cents + q.pro_revenue_cents);
+  check('S8 quarterly pass-through released = $1,700 principal (not income)',
+    q && q.pass_through_released_cents === 170000, q && `pass_through=${q.pass_through_released_cents}`);
 
   // ---------- Scenario 7: reconciliation audit ----------
   console.log('--- Scenario 7: ledger reconciliation (all orders incl. seed) ---');

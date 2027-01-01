@@ -30,7 +30,34 @@ CREATE TABLE IF NOT EXISTS admins (
   email TEXT UNIQUE NOT NULL,
   password_hash TEXT NOT NULL,
   name TEXT DEFAULT '',
+  -- Admin TOTP MFA (Gate 1, Jan 1, 2027; see src/mfa.js). The secret is
+  -- stored ONLY as AES-256-GCM ciphertext ("v1:...") under MFA_ENC_KEY.
+  -- totp_pending_enc holds a staged secret during enrollment; it moves
+  -- to totp_secret_enc and totp_enabled flips TRUE only after the admin
+  -- proves possession with a valid code. totp_last_step is the
+  -- anti-replay watermark: the highest TOTP time-step counter consumed.
+  totp_secret_enc TEXT NOT NULL DEFAULT '',
+  totp_pending_enc TEXT NOT NULL DEFAULT '',
+  totp_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+  totp_last_step BIGINT NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+-- Idempotent upgrades for databases created before the MFA columns.
+ALTER TABLE admins ADD COLUMN IF NOT EXISTS totp_secret_enc TEXT NOT NULL DEFAULT '';
+ALTER TABLE admins ADD COLUMN IF NOT EXISTS totp_pending_enc TEXT NOT NULL DEFAULT '';
+ALTER TABLE admins ADD COLUMN IF NOT EXISTS totp_enabled BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE admins ADD COLUMN IF NOT EXISTS totp_last_step BIGINT NOT NULL DEFAULT 0;
+
+-- One-time admin recovery codes (bcrypt-hashed; see src/mfa.js).
+-- Consumption is an atomic UPDATE ... WHERE used=FALSE, so a code can
+-- never be spent twice. Regenerating deletes the whole previous set.
+CREATE TABLE IF NOT EXISTS admin_recovery_codes (
+  id SERIAL PRIMARY KEY,
+  admin_id INTEGER NOT NULL REFERENCES admins(id),
+  code_hash TEXT NOT NULL,
+  used BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  used_at TIMESTAMPTZ
 );
 
 CREATE TABLE IF NOT EXISTS services (
@@ -154,5 +181,56 @@ CREATE TABLE IF NOT EXISTS audit_log (
   actor TEXT NOT NULL DEFAULT 'system', -- provider:<id> | admin:<id> | customer | system | stripe-webhook
   event TEXT NOT NULL,
   detail TEXT DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Append-only REVENUE LEDGER for Yawma Inc's books (C corporation).
+-- One row per money event that changes what MSLink itself earns.
+-- This is the tax record: it separates MSLink's INCOME (its fees and Pro
+-- subscriptions) from PASS-THROUGH money (the job principal that moves
+-- customer -> provider and is never Yawma income).
+--   event_type:
+--     'fee_earned'       — a release happened; the platform fee on that
+--                          release is earned NOW (fee_cents = provider
+--                          share deducted from the transfer + customer
+--                          share collected from the prepaid fee pool).
+--     'refund_reversal'  — a previously confirmed release was reversed
+--                          (dispute): the fee earned on it is given back,
+--                          so fee_cents (and gross_cents) are NEGATIVE.
+--     'pro_subscription' — a Pro subscription payment was received
+--                          (fee_cents = the amount paid; gross_cents = 0).
+-- A plain refund of never-released money writes NO row: no fee was ever
+-- earned on that money, so there is nothing to reverse.
+-- gross_cents on fee rows = the job principal released in that event
+-- (pass-through, for reconciliation — NOT income).
+-- Rows are written by payments.js / billing.js at the moment the money
+-- event happens. simulated=TRUE marks no-key simulation-mode rows so tax
+-- exports can exclude them (real exports default to simulated=FALSE).
+CREATE TABLE IF NOT EXISTS revenue_events (
+  id SERIAL PRIMARY KEY,
+  event_type TEXT NOT NULL,
+  order_id INTEGER REFERENCES orders(id),
+  provider_id INTEGER REFERENCES providers(id),
+  release_request_id INTEGER REFERENCES release_requests(id),
+  gross_cents INTEGER NOT NULL DEFAULT 0,
+  fee_cents INTEGER NOT NULL DEFAULT 0,
+  fee_customer_cents INTEGER NOT NULL DEFAULT 0,
+  fee_provider_cents INTEGER NOT NULL DEFAULT 0,
+  stripe_object_id TEXT DEFAULT '',
+  note TEXT DEFAULT '',
+  simulated BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Admin money movements (dispute release/refund decisions), recorded so
+-- the step-up policy can enforce its rolling 1-hour cumulative arm:
+-- several sub-threshold releases in a burst still demand a fresh TOTP.
+-- (Declared last: it references both admins and orders.)
+CREATE TABLE IF NOT EXISTS admin_money_actions (
+  id SERIAL PRIMARY KEY,
+  admin_id INTEGER NOT NULL REFERENCES admins(id),
+  order_id INTEGER REFERENCES orders(id),
+  action TEXT NOT NULL,
+  amount_cents INTEGER NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

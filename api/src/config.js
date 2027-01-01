@@ -51,6 +51,23 @@ module.exports = {
       return !!this.resendApiKey;
     },
   },
+  // Admin two-factor authentication (TOTP), Gate 1 (Jan 1, 2027).
+  // MFA_ENC_KEY encrypts admin TOTP secrets at rest (AES-256-GCM; see
+  // src/mfa.js). Generate one with:
+  //   node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+  // When it is unset, MFA enrollment REFUSES (no plaintext fallback) and
+  // the server logs a warning at boot. Step-up policy: a fresh TOTP code
+  // is required for a single admin release/refund above
+  // stepUpThresholdCents, or when an admin's releases/refunds inside a
+  // rolling stepUpWindowMs total above the threshold (anti-slicing).
+  mfa: {
+    encKey: process.env.MFA_ENC_KEY || '',
+    get enabled() {
+      return !!this.encKey;
+    },
+    stepUpThresholdCents: 100000, // $1,000
+    stepUpWindowMs: 60 * 60 * 1000, // rolling 1 hour
+  },
   // Simulation mode whenever no Stripe secret key is configured.
   get simulation() {
     return !this.stripe.secretKey;

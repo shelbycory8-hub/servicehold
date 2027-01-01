@@ -151,6 +151,15 @@ async function executeRelease(order, provider, amountCents, releaseRequestId) {
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
     [order.provider_id, order.id, releaseRequestId || null, amountCents, fee.fee_provider_cents, net, transferId, config.simulation]
   );
+  // Tax ledger: the fee on this release is EARNED at this moment — record
+  // it (provider share deducted here + customer share collected from the
+  // prepaid pool). The gross is pass-through principal, not income.
+  await require('./revenue').recordFeeEarned({
+    order, releaseRequestId, amountCents,
+    feeProviderCents: fee.fee_provider_cents,
+    customerCollectedCents: customerCollected,
+    transferId,
+  });
   if (releaseRequestId) {
     await pool.query(
       `UPDATE release_requests SET status='confirmed', confirmed_at=NOW(), stripe_transfer_id=$1,
@@ -220,6 +229,9 @@ async function reverseRelease(order, provider, releaseReq) {
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
     [order.provider_id, order.id, releaseReq.id, -releaseReq.amount_cents, -releaseReq.fee_provider_cents, -net, releaseReq.stripe_transfer_id, config.simulation]
   );
+  // Tax ledger: reversing a release gives back the fee that was earned on
+  // it — record the negative event so quarterly income nets correctly.
+  await require('./revenue').recordReleaseReversal({ order, releaseReq });
   const refundAmount = releaseReq.amount_cents + releaseReq.fee_customer_collected_cents;
   if (!config.simulation) {
     await stripe.refunds.create({ payment_intent: order.stripe_payment_intent_id, amount: refundAmount });

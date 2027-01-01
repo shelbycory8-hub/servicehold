@@ -85,6 +85,14 @@ async function subscribe(provider) {
   );
   await audit(null, `provider:${provider.id}`, 'pro_subscribed',
     `intro ${config.pro.introPriceCents} cents/mo until ${introEnds.toISOString()}, then ${config.pro.priceCents} cents/mo`);
+  // Tax ledger: in simulation the stub "charge" is the subscription
+  // payment event (marked simulated, so real tax exports exclude it).
+  await require('./revenue').recordProPayment({
+    providerId: provider.id,
+    amountCents: config.pro.introPriceCents,
+    stripeObjectId: '',
+    note: 'Pro subscription activated (simulation stub — no real charge)',
+  });
   return r.rows[0];
 }
 
@@ -137,6 +145,23 @@ async function handleSubscriptionEvent(event) {
     await audit(null, `provider:${provider.id}`, 'pro_synced_by_webhook', `subscription ${sub.id} status=${sub.status}`);
   }
 
+  if (event.type === 'invoice.paid') {
+    // A Pro invoice was actually PAID (first charge after trial, and every
+    // renewal). This — not the subscription state change — is the revenue
+    // event for the tax ledger. Deduped on the invoice id inside
+    // recordProPayment, so webhook retries cannot double-count.
+    const provider = await findProvider(obj.subscription, obj.customer, null);
+    if (provider && obj.amount_paid > 0) {
+      await require('./revenue').recordProPayment({
+        providerId: provider.id,
+        amountCents: obj.amount_paid,
+        stripeObjectId: obj.id,
+        note: `Pro subscription payment, invoice ${obj.id}, subscription ${obj.subscription || ''}`,
+      });
+      await audit(null, `provider:${provider.id}`, 'pro_payment_recorded', `invoice ${obj.id} amount_paid=${obj.amount_paid}`);
+    }
+    return;
+  }
   if (event.type === 'checkout.session.completed') {
     if (obj.mode !== 'subscription' || !obj.subscription) return;
     const provider = await findProvider(obj.subscription, obj.customer, obj.metadata && obj.metadata.provider_id);
