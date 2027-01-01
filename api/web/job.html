@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ServiceHold — Your service status & receipt</title>
+<link rel="stylesheet" href="/web-assets/style.css">
+</head>
+<body>
+<header><div class="logo">Service<span>Hold</span></div></header>
+<div id="simBadge" class="sim-badge hidden">SIMULATION — no real payment</div>
+<main>
+  <div class="card">
+    <h1 id="serviceTitle">Loading…</h1>
+    <div class="biz" id="businessName"></div>
+    <span class="status" id="statusPill"></span>
+    <p class="note" id="statusNote" style="margin-top:10px"></p>
+  </div>
+
+  <div class="card hidden" id="releaseCard">
+    <h2>Release requested</h2>
+    <p class="note" id="releaseInfo"></p>
+    <button class="btn-gold" id="confirmReleaseBtn">Release this portion</button>
+    <button class="btn-danger" id="rejectReleaseBtn">Not yet — keep it held</button>
+    <p class="note" id="releaseMsg"></p>
+  </div>
+
+  <div class="card hidden" id="balanceCard">
+    <h2>Job balance</h2>
+    <div class="line"><span>Funded (held securely)</span><span id="fundedAmt"></span></div>
+    <div class="line"><span>Released so far</span><span id="releasedAmt"></span></div>
+    <div class="line total"><span>Still held for you</span><span id="remainingAmt"></span></div>
+    <div id="releaseHistory"></div>
+  </div>
+
+  <div class="card" id="photoCard">
+    <h2>Completion photo from the business</h2>
+    <img class="photo" id="photo" alt="Completion photo">
+    <p class="note" id="providerNote"></p>
+    <button class="btn-gold" id="confirmBtn">✓ The work is done — release my payment</button>
+    <button class="btn-danger" id="showDisputeBtn">Something is wrong — dispute</button>
+    <div id="disputeBox" class="hidden">
+      <textarea id="disputeReason" rows="4" placeholder="Tell us what happened — the more detail, the better. Your payment stays held while this is reviewed."></textarea>
+      <button class="btn-danger" id="disputeBtn">Submit dispute</button>
+    </div>
+    <p class="note" id="actionMsg"></p>
+  </div>
+
+  <div class="card">
+    <h2>Receipt</h2>
+    <div id="lines"></div>
+    <div class="line total"><span>Total paid</span><span id="total"></span></div>
+    <p class="note" id="receiptNote"></p>
+  </div>
+
+  <div class="card">
+    <h2>Messages</h2>
+    <div id="thread"></div>
+    <textarea id="msgBody" rows="2" placeholder="Message the business…"></textarea>
+    <button class="btn-primary" id="sendBtn">Send message</button>
+  </div>
+</main>
+<footer>ServiceHold — payment protection for local services.</footer>
+<script>
+const token = location.pathname.split('/').pop();
+const $ = (id) => document.getElementById(id);
+const STATUS_NOTES = {
+  awaiting_payment: 'Waiting for your payment.',
+  secured: 'Your payment is held securely. It will only be released when you confirm the work is done.',
+  partially_released: 'Part of this job has been released and the rest is still held securely for you, below.',
+  completion_submitted: 'The business says the work is done and sent the photo above. Confirm if you are happy — or dispute if something is wrong.',
+  released: 'You confirmed the work, and your payment has been released to the business. Thank you!',
+  disputed: 'Your dispute is open. Your payment stays held while a reviewer looks at the evidence from both sides.',
+  refunded: 'This payment has been refunded to you in full.'
+};
+let current = null;
+async function load() {
+  const r = await fetch('/api/pay/' + token);
+  if (!r.ok) { $('serviceTitle').textContent = 'This link was not found.'; return; }
+  const o = await r.json();
+  current = o;
+  if (o.simulated) $('simBadge').classList.remove('hidden');
+  $('serviceTitle').textContent = o.service_title;
+  $('businessName').textContent = o.business_name;
+  const pill = $('statusPill');
+  pill.textContent = o.status.replace('_', ' ');
+  pill.className = 'status ' + o.status;
+  $('statusNote').textContent = STATUS_NOTES[o.status] || '';
+  $('lines').innerHTML = o.lines.map(l =>
+    `<div class="line"><span>${l.label}</span><span>${l.amount}</span></div>`).join('');
+  $('total').textContent = o.total;
+  $('receiptNote').textContent =
+    (o.paid_at ? 'Paid ' + new Date(o.paid_at).toLocaleString() + '. ' : '') +
+    (o.released_at ? 'Released ' + new Date(o.released_at).toLocaleString() + '. ' : '') +
+    (o.refunded_at ? 'Refunded ' + new Date(o.refunded_at).toLocaleString() + ' — in full, including any transaction fee you paid. ' : '');
+  // Milestone / balance card
+  const showBalance = ['secured','partially_released','completion_submitted','released','disputed'].includes(o.status);
+  $('balanceCard').classList.toggle('hidden', !showBalance);
+  if (showBalance) {
+    $('fundedAmt').textContent = '$' + (o.funded_cents/100).toFixed(2);
+    $('releasedAmt').textContent = '$' + (o.released_cents/100).toFixed(2);
+    $('remainingAmt').textContent = o.remaining;
+    $('releaseHistory').innerHTML = (o.releases || []).filter(r => r.status === 'confirmed').map(r =>
+      `<div class="line"><span>Released ${new Date(r.confirmed_at).toLocaleDateString()}${r.percent ? ' (' + r.percent + '%)' : ''}</span><span>${r.amount}</span></div>`).join('');
+  }
+  const pr = o.pending_release;
+  $('releaseCard').classList.toggle('hidden', !pr);
+  if (pr) {
+    $('releaseInfo').textContent = `${o.business_name} is requesting a release of ${pr.amount}` +
+      (pr.percent ? ` (${pr.percent}% of the job)` : '') + (pr.note ? ` — "${pr.note}"` : '') +
+      `. Only this portion would be released; ${o.remaining} stays held securely until you confirm more work.`;
+    $('confirmReleaseBtn').onclick = async () => {
+      $('confirmReleaseBtn').disabled = true;
+      const r = await fetch('/api/pay/' + token + '/releases/' + pr.id + '/confirm', { method: 'POST' });
+      const data = await r.json();
+      $('releaseMsg').textContent = r.ok ? 'Released. The rest of your money stays held.' : (data.error || 'Could not release.');
+      load();
+    };
+    $('rejectReleaseBtn').onclick = async () => {
+      await fetch('/api/pay/' + token + '/releases/' + pr.id + '/reject', { method: 'POST' });
+      $('releaseMsg').textContent = 'Release declined — the full amount stays held.';
+      load();
+    };
+  }
+  const canAct = o.status === 'completion_submitted';
+  $('photoCard').classList.toggle('hidden', !(o.completion_photo_url || canAct));
+  if (o.completion_photo_url) { $('photo').src = o.completion_photo_url; } else { $('photo').classList.add('hidden'); }
+  $('providerNote').textContent = o.provider_note ? 'Business note: ' + o.provider_note : '';
+  $('confirmBtn').classList.toggle('hidden', !canAct);
+  $('showDisputeBtn').classList.toggle('hidden', !(canAct || o.status === 'secured'));
+  loadMessages();
+}
+async function loadMessages() {
+  const r = await fetch('/api/pay/' + token + '/messages');
+  const data = await r.json();
+  $('thread').innerHTML = (data.messages || []).map(m =>
+    `<div class="msg ${m.sender}"><div class="who">${m.sender === 'customer' ? 'You' : 'Business'}</div>${m.body.replace(/</g,'&lt;')}</div>`).join('')
+    || '<p class="note">No messages yet.</p>';
+}
+$('confirmBtn').onclick = async () => {
+  $('confirmBtn').disabled = true;
+  const r = await fetch('/api/pay/' + token + '/confirm', { method: 'POST' });
+  const data = await r.json();
+  $('actionMsg').textContent = r.ok ? 'Done — your payment has been released. Thank you!' : (data.error || 'Could not release.');
+  load();
+};
+$('showDisputeBtn').onclick = () => $('disputeBox').classList.remove('hidden');
+$('disputeBtn').onclick = async () => {
+  const reason = $('disputeReason').value.trim();
+  const r = await fetch('/api/pay/' + token + '/dispute', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason })
+  });
+  const data = await r.json();
+  $('actionMsg').textContent = r.ok ? 'Dispute submitted. Your payment stays held while it is reviewed.' : (data.error || 'Could not dispute.');
+  load();
+};
+$('sendBtn').onclick = async () => {
+  const body = $('msgBody').value.trim();
+  if (!body) return;
+  await fetch('/api/pay/' + token + '/messages', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ body })
+  });
+  $('msgBody').value = '';
+  loadMessages();
+};
+load();
+</script>
+</body>
+</html>

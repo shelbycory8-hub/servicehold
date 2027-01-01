@@ -49,9 +49,21 @@ app.use('/api', require('./routes/public')); // /pay/:token..., /files/:name
 
 // Customer web pages (Phase 3) — served by the API. The token in the URL
 // selects the order; the pages call the /api/pay/:token endpoints.
-const webDir = path.join(__dirname, '..', '..', 'web');
+// Directory resolution supports both layouts: the repo layout (web/ and
+// site/ beside api/) and the deployed layout (DigitalOcean ships only the
+// api/ folder, so copies live at api/web and api/site there).
+const fs = require('fs');
+function findSiblingDir(name) {
+  const candidates = [
+    path.join(__dirname, '..', '..', name),
+    path.join(__dirname, '..', name),
+  ];
+  return candidates.find((p) => fs.existsSync(p)) || candidates[0];
+}
+const webDir = findSiblingDir('web');
+const siteDir = findSiblingDir('site');
 app.use('/web-assets', express.static(webDir));
-app.use('/site', express.static(path.join(__dirname, '..', '..', 'site')));
+app.use('/site', express.static(siteDir));
 app.get('/pay/:token', (req, res) => res.sendFile(path.join(webDir, 'pay.html')));
 app.get('/job/:token', (req, res) => res.sendFile(path.join(webDir, 'job.html')));
 app.get('/', (req, res) => res.sendFile(path.join(webDir, 'index.html')));
