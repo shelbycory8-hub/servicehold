@@ -31,6 +31,10 @@ app.post('/api/webhooks/stripe', express.raw({ type: 'application/json' }), asyn
       if (r.rows.length) await payments.markSecured(r.rows[0], obj.latest_charge || '');
     } else if (event.type === 'charge.refunded' && orderId) {
       await audit(orderId, 'stripe-webhook', 'charge_refunded', obj.id);
+    } else if (event.type === 'checkout.session.completed' || event.type.startsWith('customer.subscription.')) {
+      // Pro billing: set/clear the provider's Pro status from Stripe state.
+      await require('./billing').handleSubscriptionEvent(event);
+      await audit(null, 'stripe-webhook', event.type, obj.id || '');
     } else if (event.type === 'transfer.created') {
       await audit(orderId, 'stripe-webhook', 'transfer_created', obj.id);
     } else {
@@ -80,13 +84,30 @@ app.use((err, req, res, next) => {
 });
 
 if (require.main === module) {
+  // Key guard: the mode comes from the secret key prefix (config.stripeMode).
+  // LIVE mode without a webhook secret is a hard stop — in live mode the
+  // webhook is the only path that marks orders secured, so booting without
+  // it would strand paid orders at awaiting_payment.
+  if (config.stripeMode === 'live' && !config.stripe.webhookSecret) {
+    console.error('[mode] REFUSING TO BOOT: STRIPE_SECRET_KEY is a LIVE key (sk_live_) but STRIPE_WEBHOOK_SECRET is not set. Set the webhook secret (register /api/webhooks/stripe in the Stripe dashboard) and restart.');
+    process.exit(1);
+  }
+  if (config.stripeMode === 'unknown') {
+    console.error('[mode] WARNING: STRIPE_SECRET_KEY does not start with sk_test_ or sk_live_ — Stripe mode cannot be determined. Treating the key as configured (NOT simulation).');
+  }
   initDb()
     .then(() => {
       app.listen(config.port, () => {
         console.log(`ServiceHold API listening on http://localhost:${config.port}`);
-        console.log(config.simulation
-          ? '[mode] SIMULATION — no Stripe keys configured; mock ledger in use. Every page is badged accordingly.'
-          : '[mode] STRIPE TEST MODE — charges on the platform account, transfers only on release.');
+        if (config.stripeMode === 'simulation') {
+          console.log('[mode] SIMULATION — no Stripe keys configured; mock ledger in use. Every page is badged accordingly.');
+        } else if (config.stripeMode === 'test') {
+          console.log('[mode] STRIPE TEST MODE (sk_test_ key) — charges on the platform account, transfers only on release.');
+        } else if (config.stripeMode === 'live') {
+          console.log('[mode] STRIPE LIVE MODE (sk_live_ key) — REAL money. Charges on the platform account, transfers only on release.');
+        } else {
+          console.log('[mode] STRIPE MODE UNKNOWN KEY PREFIX — see warning above.');
+        }
         console.log(`[fees] payer=${config.fees.payer} percent=${config.fees.percent} flat_cents=${config.fees.flatCents} split_customer_percent=${config.fees.splitCustomerPercent}`);
       });
     })

@@ -204,6 +204,26 @@ router.post('/orders/:id/messages', async (req, res) => {
   res.status(201).json({ message: r.rows[0] });
 });
 
+// ---------- Stripe Connect payout onboarding ----------
+// Primary path for becoming a release destination; the free-text
+// stripe_account_id profile field remains as a fallback.
+router.post('/connect/onboard', async (req, res) => {
+  try {
+    const out = await require('../connect').createOnboardingLink(await me(req));
+    res.json(out);
+  } catch (e) {
+    res.status(502).json({ error: 'Could not start payout setup: ' + e.message });
+  }
+});
+
+router.get('/connect/status', async (req, res) => {
+  try {
+    res.json({ connect: await require('../connect').onboardingStatus(await me(req)) });
+  } catch (e) {
+    res.status(502).json({ error: 'Could not read payout account status: ' + e.message });
+  }
+});
+
 // ---------- Subscription plan (Standard / Pro) ----------
 async function me(req) {
   const r = await pool.query('SELECT * FROM providers WHERE id=$1', [req.user.id]);
@@ -222,8 +242,18 @@ router.post('/plan/trial', async (req, res) => {
 });
 
 router.post('/plan/subscribe', async (req, res) => {
-  const updated = await billing.subscribe(await me(req));
-  res.json({ plan: billing.planSummary(updated) });
+  try {
+    const out = await billing.subscribe(await me(req));
+    // Stripe mode: subscribe() starts a Checkout session — the provider
+    // completes payment there; the webhook activates Pro on completion.
+    if (out && out.checkout_url) {
+      return res.json({ checkout_url: out.checkout_url, plan: billing.planSummary(out.provider) });
+    }
+    res.json({ plan: billing.planSummary(out) });
+  } catch (e) {
+    if (e.code === 'PRO_NOT_CONFIGURED') return res.status(503).json({ error: e.message });
+    res.status(502).json({ error: 'Subscribe failed: ' + e.message });
+  }
 });
 
 router.post('/plan/cancel', async (req, res) => {

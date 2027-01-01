@@ -84,6 +84,14 @@
       money stays held until they confirm. Then it releases to you.</p>
     </div>
     <div class="card">
+      <h2>Payout account</h2>
+      <p class="note">Released payments are sent to your payout account. Set it up once —
+      it takes a few minutes on Stripe's secure site, and MSLink never sees your bank details.</p>
+      <p class="note" id="connectStatus" style="font-weight:600;color:var(--navy)">Checking payout status…</p>
+      <div class="err" id="connectErr"></div>
+      <button class="btn-primary" id="connectBtn" style="width:100%">Connect payout account</button>
+    </div>
+    <div class="card">
       <h2>New payment link</h2>
       <label for="oTitle">Service or product</label>
       <input id="oTitle" placeholder="e.g. Knotless braids, medium — or — 26in curly wig">
@@ -137,7 +145,42 @@ function showDash() {
   $('authView').classList.add('hidden');
   $('dashView').classList.remove('hidden');
   loadJobs();
+  loadConnectStatus();
 }
+
+async function loadConnectStatus() {
+  try {
+    const d = await api('/api/provider/connect/status');
+    const c = d.connect || {};
+    if (c.payouts_enabled) {
+      $('connectStatus').textContent = '✓ Payout account connected — released payments can be sent to you.';
+      $('connectBtn').textContent = 'Update payout account';
+    } else if (c.connected) {
+      $('connectStatus').textContent = 'Payout setup started but not finished — releases stay on hold until setup is complete.';
+      $('connectBtn').textContent = 'Finish payout setup';
+    } else {
+      $('connectStatus').textContent = 'Not connected yet — releases stay on hold until your payout account is set up.';
+      $('connectBtn').textContent = 'Connect payout account';
+    }
+  } catch (e) {
+    $('connectStatus').textContent = 'Payout status unavailable right now.';
+  }
+}
+
+$('connectBtn').onclick = async () => {
+  $('connectErr').textContent = '';
+  $('connectBtn').disabled = true;
+  try {
+    const d = await api('/api/provider/connect/onboard', { method: 'POST', body: '{}' });
+    if (d.url) { location.href = d.url; return; }
+    // Simulation/preview mode: no Stripe to redirect to.
+    $('connectStatus').textContent = 'Preview mode — payout setup activates when live Stripe keys are configured.';
+    $('connectBtn').disabled = false;
+  } catch (e) {
+    $('connectErr').textContent = e.message;
+    $('connectBtn').disabled = false;
+  }
+};
 function showAuth() {
   $('dashView').classList.add('hidden');
   $('authView').classList.remove('hidden');

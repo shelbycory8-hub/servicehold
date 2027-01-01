@@ -24,7 +24,13 @@ async function main() {
   const pw = await bcrypt.hash('password123', 10);
 
   const adminEmail = process.env.ADMIN_EMAIL || 'admin@servicehold.example';
-  await pool.query('INSERT INTO admins (email, password_hash, name) VALUES ($1,$2,$3) ON CONFLICT (email) DO NOTHING',
+  // UPSERT, not DO NOTHING: re-running the seed must REPAIR a stale admin
+  // row (e.g. one created when ADMIN_PASSWORD had a different value) —
+  // with DO NOTHING the old password hash survived forever and the seeded
+  // admin login failed in every suite.
+  await pool.query(
+    `INSERT INTO admins (email, password_hash, name) VALUES ($1,$2,$3)
+     ON CONFLICT (email) DO UPDATE SET password_hash=EXCLUDED.password_hash, name=EXCLUDED.name`,
     [adminEmail, await bcrypt.hash(process.env.ADMIN_PASSWORD || 'admin123', 10), 'ServiceHold Admin']);
 
   const providers = [];

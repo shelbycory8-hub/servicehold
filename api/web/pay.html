@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MSLink — Secure your service</title>
 <link rel="stylesheet" href="/web-assets/style.css">
+<script src="https://js.stripe.com/v3"></script>
 </head>
 <body>
 <header><div class="logo">MS<span>Link</span></div></header>
@@ -24,6 +25,10 @@
       and is <strong>only released to the business when you confirm the work is done</strong>.
       If something is wrong, you can dispute instead — the money stays put while it is reviewed.
     </p>
+    <div id="cardWrap" class="hidden" style="margin:14px 0">
+      <div id="cardEl" style="border:1.5px solid #d9dee6;border-radius:10px;padding:13px 12px;background:#fff"></div>
+      <p class="note" style="margin-top:8px">Card details go straight to Stripe — they never touch MSLink's servers.</p>
+    </div>
     <button class="btn-primary" id="payBtn">Pay securely</button>
     <p class="note" id="payMsg"></p>
   </div>
@@ -33,6 +38,8 @@
 <script>
 const token = location.pathname.split('/').pop();
 const $ = (id) => document.getElementById(id);
+let payTotal = '';
+let stripeCtx = null; // { stripe, card, clientSecret } once the intent exists
 async function load() {
   const r = await fetch('/api/pay/' + token);
   if (!r.ok) { $('serviceTitle').textContent = 'This payment link was not found.'; $('payBtn').disabled = true; return; }
@@ -44,6 +51,7 @@ async function load() {
   $('lines').innerHTML = o.lines.map(l =>
     `<div class="line"><span>${l.label}</span><span>${l.amount}</span></div>`).join('');
   $('total').textContent = o.total;
+  payTotal = o.total;
   if (o.status !== 'awaiting_payment') {
     $('payBtn').disabled = true;
     $('payBtn').textContent = 'Already paid — view status';
@@ -52,17 +60,51 @@ async function load() {
   }
 }
 $('payBtn').onclick = async () => {
+  // Second click (Stripe mode): the card form is mounted — confirm with it.
+  if (stripeCtx) return confirmStripePayment();
   $('payBtn').disabled = true;
   $('payMsg').textContent = 'Processing…';
   const r = await fetch('/api/pay/' + token + '/charge', { method: 'POST' });
   const data = await r.json();
   if (!r.ok) { $('payMsg').textContent = data.error || 'Payment failed.'; $('payBtn').disabled = false; return; }
   if (data.simulated) { location.href = '/job/' + token; return; }
-  // Stripe mode: the server returns a client_secret; a production page
-  // confirms it with Stripe.js here, then lands on the status page.
-  await fetch('/api/pay/' + token + '/confirm-paid', { method: 'POST' });
-  location.href = '/job/' + token;
+  // Stripe mode: mount the Stripe card element and let the customer enter
+  // their card; the next click confirms the PaymentIntent via Stripe.js.
+  if (!data.publishableKey || !data.clientSecret || typeof Stripe === 'undefined') {
+    $('payMsg').textContent = 'Secure card payment is not available right now. Please try again later.';
+    $('payBtn').disabled = false;
+    return;
+  }
+  const stripe = Stripe(data.publishableKey);
+  const card = stripe.elements().create('card');
+  card.mount('#cardEl');
+  stripeCtx = { stripe, card, clientSecret: data.clientSecret };
+  $('cardWrap').classList.remove('hidden');
+  $('payBtn').textContent = 'Pay ' + payTotal + ' securely';
+  $('payBtn').disabled = false;
+  $('payMsg').textContent = 'Enter your card details above, then press Pay.';
 };
+
+async function confirmStripePayment() {
+  $('payBtn').disabled = true;
+  $('payMsg').textContent = 'Processing…';
+  const { error, paymentIntent } = await stripeCtx.stripe.confirmCardPayment(
+    stripeCtx.clientSecret, { payment_method: { card: stripeCtx.card } });
+  if (error) {
+    $('payMsg').textContent = error.message || 'Your card could not be charged.';
+    $('payBtn').disabled = false;
+    return;
+  }
+  if (paymentIntent && paymentIntent.status === 'succeeded') {
+    // Belt-and-braces: the webhook marks the order secured; this fallback
+    // covers the seconds before it lands.
+    await fetch('/api/pay/' + token + '/confirm-paid', { method: 'POST' });
+    location.href = '/job/' + token;
+    return;
+  }
+  $('payMsg').textContent = 'Payment is ' + (paymentIntent ? paymentIntent.status : 'pending') + ' — if it completes, your status page will update.';
+  $('payBtn').disabled = false;
+}
 load();
 </script>
 </body>

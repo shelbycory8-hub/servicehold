@@ -2,7 +2,7 @@
 /**
  * payments.js — money movement for MSLink.
  *
- * Architecture (Stripe Connect, marketplace pattern, TEST MODE):
+ * Architecture (Stripe Connect, marketplace pattern):
  *   1. The customer pays on the PLATFORM's Stripe account (PaymentIntent /
  *      Checkout). The charge succeeds and the funds stay on the platform
  *      balance — NO transfer is made yet. The order becomes 'secured'.
@@ -54,7 +54,9 @@ async function chargeCustomer(order) {
   });
   await pool.query('UPDATE orders SET stripe_payment_intent_id=$1 WHERE id=$2', [intent.id, order.id]);
   await audit(order.id, 'system', 'payment_intent_created', intent.id);
-  return { simulated: false, paymentIntentId: intent.id, clientSecret: intent.client_secret };
+  // The pay page needs the publishable key + client_secret to confirm the
+  // PaymentIntent with Stripe.js. The publishable key is public by design.
+  return { simulated: false, paymentIntentId: intent.id, clientSecret: intent.client_secret, publishableKey: config.stripe.publishableKey };
 }
 
 /** Called by the webhook (or, in simulation, directly) once a charge succeeded. */
@@ -98,6 +100,22 @@ async function executeRelease(order, provider, amountCents, releaseRequestId) {
   } else {
     if (!provider.stripe_account_id) {
       const err = new Error('Provider has no connected Stripe account yet — release stays pending.');
+      err.code = 'NO_CONNECTED_ACCOUNT';
+      throw err;
+    }
+    // The account must be a real Connect account of this platform with
+    // payouts enabled — a pasted or unfinished account ID cannot receive
+    // transfers. Same refusal code as the missing-account case.
+    let acct = null;
+    try {
+      acct = await stripe.accounts.retrieve(provider.stripe_account_id);
+    } catch (e) {
+      const err = new Error('Provider payout account could not be verified with Stripe — release stays pending.');
+      err.code = 'NO_CONNECTED_ACCOUNT';
+      throw err;
+    }
+    if (!acct.payouts_enabled) {
+      const err = new Error('Provider has not finished payout account setup yet — release stays pending.');
       err.code = 'NO_CONNECTED_ACCOUNT';
       throw err;
     }

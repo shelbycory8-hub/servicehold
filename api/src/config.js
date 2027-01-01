@@ -26,6 +26,16 @@ module.exports = {
   get simulation() {
     return !this.stripe.secretKey;
   },
+  // The Stripe mode is DERIVED from the secret key prefix — never assumed:
+  // no key -> 'simulation', sk_test_ -> 'test', sk_live_ -> 'live',
+  // anything else -> 'unknown' (server startup warns loudly).
+  get stripeMode() {
+    const k = this.stripe.secretKey;
+    if (!k) return 'simulation';
+    if (k.startsWith('sk_test_')) return 'test';
+    if (k.startsWith('sk_live_')) return 'live';
+    return 'unknown';
+  },
   fees: {
     payer: feePayer, // 'provider' | 'customer' | 'split'
     // Shipped defaults = Cory's chosen launch pricing (decided Jan 1, 2027):
@@ -45,6 +55,7 @@ module.exports = {
   // fields remain for config compatibility, set equal to the flat price
   // with zero intro months so there is effectively one price.
   pro: {
+    priceId: process.env.STRIPE_PRO_PRICE_ID || '',
     priceCents: Math.round(num(process.env.PRO_PRICE_CENTS, 1000)),
     introPriceCents: Math.round(num(process.env.PRO_INTRO_PRICE_CENTS, 1000)),
     introMonths: Math.round(num(process.env.PRO_INTRO_MONTHS, 0)),
