@@ -3,6 +3,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const { pool, audit } = require('../db');
 const { sign, requireRole } = require('../middleware/auth');
+const mail = require('../mail');
 
 const router = express.Router();
 
@@ -22,6 +23,10 @@ router.post('/provider/register', async (req, res) => {
   );
   const p = r.rows[0];
   await audit(null, `provider:${p.id}`, 'provider_registered', p.email);
+  // Welcome email — fire-and-forget (deliberately NOT awaited): a mail
+  // failure must never fail or delay the signup response. sendWelcomeEmail
+  // never throws, and with no RESEND_API_KEY configured it is log-only.
+  mail.sendWelcomeEmail({ email: p.email, business_name: p.business_name, owner_name: owner_name || '' });
   res.status(201).json({ token: sign({ role: 'provider', id: p.id, email: p.email }), provider: p });
 });
 

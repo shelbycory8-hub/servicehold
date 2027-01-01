@@ -22,6 +22,18 @@ module.exports = {
     publishableKey: process.env.STRIPE_PUBLISHABLE_KEY || '',
     webhookSecret: process.env.STRIPE_WEBHOOK_SECRET || '',
   },
+  // Transactional email (Resend). When RESEND_API_KEY is unset the mailer
+  // runs log-only: the full rendered email is written to the app log and
+  // nothing is sent. Set RESEND_API_KEY (and optionally MAIL_FROM) in the
+  // environment to turn real sending on. The sending domain in MAIL_FROM
+  // must be verified in Resend before sends will succeed.
+  mail: {
+    resendApiKey: process.env.RESEND_API_KEY || '',
+    from: process.env.MAIL_FROM || 'MSLink <welcome@mslinkpay.com>',
+    get enabled() {
+      return !!this.resendApiKey;
+    },
+  },
   // Simulation mode whenever no Stripe secret key is configured.
   get simulation() {
     return !this.stripe.secretKey;
