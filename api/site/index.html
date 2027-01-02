@@ -48,7 +48,7 @@
     </div>
     <div>
       <div class="phone-frame">
-        <video src="video/mslink-explainer.mp4" poster="img/poster.jpg" autoplay muted loop playsinline controls preload="auto"></video>
+        <video data-sound-autoplay src="video/mslink-explainer.mp4" poster="img/poster.jpg" autoplay muted loop playsinline controls preload="auto"></video>
       </div>
       <p class="hero-media-note">Watch: how MSLink works, in about a minute. Tap for sound.</p>
     </div>
@@ -92,7 +92,7 @@
   <div class="wrap">
     <h2 class="section-title">Watch how it works</h2>
     <p class="section-sub">Sixty seconds, start to finish — how a payment is protected from the moment it's sent to the moment it's released.</p>
-    <video src="video/mslink-howitworks.mp4" poster="img/poster.jpg" autoplay muted loop playsinline controls preload="auto" style="width:100%;max-width:400px;display:block;margin:0 auto;border-radius:18px"></video>
+    <video data-sound-autoplay src="video/mslink-howitworks.mp4" poster="img/poster.jpg" autoplay muted loop playsinline controls preload="auto" style="width:100%;max-width:400px;display:block;margin:0 auto;border-radius:18px"></video>
     <p style="text-align:center">Prefer to read? See the full walkthrough on the <a href="how-it-works.html">How it works</a> page.</p>
   </div>
 </section>
@@ -290,5 +290,26 @@
   </div>
 </footer>
 
+<script>
+document.querySelectorAll('video[data-sound-autoplay]').forEach(function (v) {
+  var fellBack = false;
+  function fallback() {
+    if (fellBack) return;
+    fellBack = true;
+    v.muted = true;
+    var mp = v.play();
+    if (mp && typeof mp.catch === 'function') mp.catch(function () {});
+    v.addEventListener('click', function unmute() {
+      v.muted = false;
+      if (v.paused) { var up = v.play(); if (up && typeof up.catch === 'function') up.catch(function () {}); }
+      v.removeEventListener('click', unmute);
+    });
+  }
+  v.muted = false;
+  var p = v.play();
+  if (p && typeof p.catch === 'function') p.catch(fallback);
+  setTimeout(function () { if (v.paused) fallback(); }, 1500);
+});
+</script>
 </body>
 </html>

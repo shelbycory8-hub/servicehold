@@ -48,7 +48,7 @@
     </div>
     <div>
       <div class="phone-frame">
-        <video src="../video/mslink-explainer.mp4" poster="../img/poster.jpg" autoplay muted loop playsinline controls preload="auto"></video>
+        <video data-sound-autoplay src="../video/mslink-explainer.mp4" poster="../img/poster.jpg" autoplay muted loop playsinline controls preload="auto"></video>
       </div>
       <p class="hero-media-note">Vea cómo funciona MSLink en aproximadamente un minuto. Toque para activar el sonido.</p>
     </div>
@@ -92,7 +92,7 @@
   <div class="wrap">
     <h2 class="section-title">Vea cómo funciona</h2>
     <p class="section-sub">Sesenta segundos, de principio a fin: cómo se protege un pago desde el momento en que se envía hasta el momento en que se libera.</p>
-    <video src="../video/mslink-howitworks.mp4" poster="../img/poster.jpg" autoplay muted loop playsinline controls preload="auto" style="width:100%;max-width:400px;display:block;margin:0 auto;border-radius:18px"></video>
+    <video data-sound-autoplay src="../video/mslink-howitworks.mp4" poster="../img/poster.jpg" autoplay muted loop playsinline controls preload="auto" style="width:100%;max-width:400px;display:block;margin:0 auto;border-radius:18px"></video>
     <p style="text-align:center">¿Prefiere leer? Vea el recorrido completo en la página <a href="how-it-works.html">Cómo funciona</a>.</p>
   </div>
 </section>
@@ -290,5 +290,26 @@
   </div>
 </footer>
 
+<script>
+document.querySelectorAll('video[data-sound-autoplay]').forEach(function (v) {
+  var fellBack = false;
+  function fallback() {
+    if (fellBack) return;
+    fellBack = true;
+    v.muted = true;
+    var mp = v.play();
+    if (mp && typeof mp.catch === 'function') mp.catch(function () {});
+    v.addEventListener('click', function unmute() {
+      v.muted = false;
+      if (v.paused) { var up = v.play(); if (up && typeof up.catch === 'function') up.catch(function () {}); }
+      v.removeEventListener('click', unmute);
+    });
+  }
+  v.muted = false;
+  var p = v.play();
+  if (p && typeof p.catch === 'function') p.catch(fallback);
+  setTimeout(function () { if (v.paused) fallback(); }, 1500);
+});
+</script>
 </body>
 </html>
