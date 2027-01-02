@@ -175,7 +175,7 @@ const vehicleUpload = multer({
     const okExt = /\.(jpe?g|png|webp|gif)$/i.test(file.originalname || '');
     const okType = /^image\/(jpeg|png|webp|gif)$/.test(file.mimetype || '');
     if (okExt && okType) return cb(null, true);
-    const err = new Error('Vehicle photos must be JPG, PNG, WEBP or GIF images');
+    const err = new Error('Car photos must be JPG, PNG, WEBP or GIF images');
     err.status = 400;
     cb(err);
   },
@@ -243,14 +243,14 @@ router.post(
       .map((k) => `${k}: ${Array.isArray(payload[k]) ? payload[k].join(', ') : payload[k]}`);
     const mail = await sendMail({
       to: SUPPORT_INBOX,
-      subject: `[MSLink form] Vehicles — Sell your car${summary ? ' — ' + summary : ''}`,
+      subject: `[MSLink form] Used Cars — Sell your car${summary ? ' — ' + summary : ''}`,
       text: [
-        `New submission #${row.id} from the website form "Vehicles — Sell your car".`,
+        `New submission #${row.id} from the website form "Used Cars — Sell your car".`,
         `Received: ${row.created_at}`,
         '',
         ...lines,
         '',
-        'Vehicle photos are stored with the submission and shown as thumbnails in the admin area under Website form submissions. Listings are reviewed before they appear.',
+        'Car photos are stored with the submission and shown as thumbnails in the admin area under Website form submissions. Listings are reviewed before they appear.',
       ].join('\n'),
     });
     if (!mail.sent) {
