@@ -208,20 +208,33 @@ async function loadStats() {
 }
 const FORM_LABELS = { directory: 'Directory — Get listed', rental: 'Rentals — List your rental',
   marketplace: 'Buy & Sell — Sell an item', services: 'Services — Join the list',
-  professional: 'Professionals — Claim a category' };
+  professional: 'Professionals — Claim a category', vehicle: 'Vehicles — Sell your car' };
 async function loadSubmissions() {
   try {
     const d = await api('/api/admin/submissions');
     if (!d.submissions.length) { $('subList').innerHTML = '<p class="note">No submissions yet.</p>'; return; }
     $('subList').innerHTML = d.submissions.map(s => {
       const p = s.payload || {};
-      const summary = p.business_name || p.item_title || p.owner_name || p.name || '';
+      const summary = p.business_name || p.item_title || p.owner_name || p.name ||
+        [p.year, p.make, p.model].filter(Boolean).join(' ') || '';
       const contact = [p.contact_name, p.email].filter(Boolean).join(' · ');
       const when = new Date(s.created_at).toLocaleString('en-US');
+      const photos = Array.isArray(p.photos) && p.photos.length
+        ? '<div>' + p.photos.map(n => '<img data-photo="' + esc(n) + '" alt="Submission photo" style="width:84px;height:64px;object-fit:cover;border-radius:8px;margin:6px 6px 0 0;background:#e8ecf2">' ).join('') + '</div>'
+        : '';
       return '<div class="jobline"><div class="t">' + esc(FORM_LABELS[s.form_type] || s.form_type) +
         (summary ? ' — ' + esc(summary) : '') + '</div>' +
-        '<div class="m">' + esc(when) + (contact ? ' · ' + esc(contact) : '') + '</div></div>';
+        '<div class="m">' + esc(when) + (contact ? ' · ' + esc(contact) : '') + '</div>' + photos + '</div>';
     }).join('');
+    // Submission photos sit behind the admin role, so a plain <img src>
+    // cannot load them — fetch each as a blob with the session token.
+    document.querySelectorAll('img[data-photo]').forEach(async (img) => {
+      try {
+        const r = await fetch('/api/admin/submission-files/' + encodeURIComponent(img.getAttribute('data-photo')),
+          { headers: { Authorization: 'Bearer ' + token() } });
+        if (r.ok) img.src = URL.createObjectURL(await r.blob());
+      } catch (e) { /* thumbnail is a bonus; the row still reads fine */ }
+    });
   } catch (e) { $('subList').innerHTML = '<p class="note">Submissions unavailable right now.</p>'; }
 }
 

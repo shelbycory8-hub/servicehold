@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autos y vehículos — MSLink</title>
+<meta name="description" content="Autos y vehículos de MSLink: publique su auto gratis y véndalo de la forma protegida: el comprador paga con un enlace de MSLink, Stripe retiene el dinero y se libera cuando el comprador confirma que tiene el auto.">
+<link rel="stylesheet" href="../style.css">
+<style>
+.svc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 22px; margin-top: 12px; }
+.svc-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 26px; box-shadow: 0 4px 18px rgba(15,30,54,.05); }
+.svc-card h3 { font-size: 19px; margin-bottom: 8px; }
+.svc-card p { font-size: 15px; }
+.intake { max-width: 640px; margin: 18px auto 0; text-align: left; }
+.intake label { display: block; font-size: 14px; font-weight: 600; color: var(--navy); margin: 12px 0 5px; }
+.intake input, .intake select, .intake textarea { width: 100%; box-sizing: border-box; padding: 11px 12px; border: 1.5px solid var(--line); border-radius: 10px; font-size: 15px; font-family: inherit; background: #fff; }
+.intake textarea { min-height: 96px; resize: vertical; }
+.intake .frow { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+@media (max-width: 620px) { .intake .frow { grid-template-columns: 1fr; } }
+.intake .check { display: flex; gap: 8px; align-items: center; font-weight: 500; margin: 8px 0 0; }
+.intake .check input { width: auto; }
+.intake .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.form-msg { color: #b91c1c; font-size: 14px; min-height: 18px; margin-top: 10px; text-align: center; }
+.form-done { max-width: 640px; margin: 18px auto 0; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 26px; text-align: center; }
+</style>
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <div class="logo">MS<span>Link</span></div>
+    <span class="lang-m"><a href="../vehicles.html" hreflang="en" lang="en">EN</a> | <b>ES</b></span>
+    <button class="nav-toggle" aria-label="Abrir menú" onclick="document.getElementById('mainnav').classList.toggle('open')"><span></span><span></span><span></span></button>
+    <nav id="mainnav">
+      <a href="index.html">Inicio</a>
+      <a href="how-it-works.html">Cómo funciona</a>
+      <a href="pricing.html">Precios</a>
+      <a href="faq.html">Preguntas frecuentes</a>
+      <a href="shop.html">Tienda</a>
+      <a href="investors.html">Portal de Inversores</a>
+      <a href="download.html">Descargar la app</a>
+      <a href="dropshippers.html">Dropshippers</a>
+      <a href="services.html">Servicios</a>
+      <a href="directory.html">Directorio</a>
+      <a href="rentals.html">Alquileres</a>
+      <a href="marketplace.html">Compra y Venta</a>
+      <a href="support.html">Contáctanos</a>
+      <span class="lang-toggle" style="white-space:nowrap"><a href="../vehicles.html" hreflang="en" lang="en">EN</a> | <b>ES</b></span>
+      <a href="start.html">Iniciar sesión</a>
+      <a href="start.html" class="cta">Comenzar</a>
+    </nav>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <h1 class="section-title">Autos y vehículos</h1>
+    <p class="section-sub">Compre y venda autos de la forma protegida. Los vendedores publican sus propios autos directamente aquí: MSLink nunca importa anuncios, fotos ni precios de otros sitios.</p>
+    <h2 class="section-title" style="margin-top:36px">Autos publicados aquí</h2>
+    <div class="svc-grid">
+      <div class="svc-card">
+        <h3>Los listados fundadores están abiertos</h3>
+        <p>Todavía no hay autos publicados. Publique el suyo abajo y, cuando pase la revisión, aparecerá aquí.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <h2 class="section-title">Cómo funciona la venta</h2>
+    <div class="svc-grid">
+      <div class="svc-card">
+        <h3>1. Publique su auto gratis</h3>
+        <p>Complete el formulario de abajo y agregue fotos. Publicar no cuesta nada.</p>
+      </div>
+      <div class="svc-card">
+        <h3>2. El comprador paga con un enlace de MSLink</h3>
+        <p>Cuando un comprador acepta comprar, paga a través de un enlace de pago de MSLink.</p>
+      </div>
+      <div class="svc-card">
+        <h3>3. Retenido hasta la entrega</h3>
+        <p>El dinero lo retiene Stripe y se libera cuando el comprador confirma que tiene el auto.</p>
+      </div>
+      <div class="svc-card">
+        <h3>4. La tarifa es automática</h3>
+        <p>La tarifa estándar de MSLink ($1 + 3%) se descuenta del pago liberado, así la comisión es automática y nadie tiene que perseguirla.</p>
+      </div>
+    </div>
+    <p class="section-sub" style="margin-top:22px">MSLink no es un concesionario de autos y nunca maneja títulos ni registros; la transferencia del título es entre el comprador y el vendedor.</p>
+    <p class="section-sub">Los pagos están limitados actualmente a $10,000 por trabajo.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2 class="section-title">Venda su auto</h2>
+    <p class="section-sub">Cuéntenos sobre su auto y agregue hasta 5 fotos. Los listados se revisan antes de publicarse.</p>
+    <form class="intake" id="vehForm" enctype="multipart/form-data">
+      <div class="frow">
+        <div><label for="v-seller">Su nombre *</label><input id="v-seller" name="seller_name" required maxlength="120"></div>
+        <div><label for="v-email">Correo electrónico *</label><input id="v-email" name="email" type="email" required maxlength="160"></div>
+      </div>
+      <div class="frow">
+        <div><label for="v-phone">Teléfono</label><input id="v-phone" name="phone" type="tel" maxlength="40"></div>
+        <div><label for="v-city">Ciudad</label><input id="v-city" name="city" maxlength="80"></div>
+      </div>
+      <div class="frow">
+        <div><label for="v-year">Año *</label><input id="v-year" name="year" required maxlength="10" placeholder="ej. 2018"></div>
+        <div><label for="v-make">Marca *</label><input id="v-make" name="make" required maxlength="60" placeholder="ej. Ford"></div>
+      </div>
+      <div class="frow">
+        <div><label for="v-model">Modelo *</label><input id="v-model" name="model" required maxlength="60" placeholder="ej. F-150"></div>
+        <div><label for="v-miles">Millaje</label><input id="v-miles" name="mileage" maxlength="20" placeholder="ej. 98,500"></div>
+      </div>
+      <label for="v-price">Precio de venta (USD) *</label>
+      <input id="v-price" name="asking_price" required maxlength="20" placeholder="ej. 8,500">
+      <label for="v-desc">Descripción</label>
+      <textarea id="v-desc" name="description" maxlength="2000" placeholder="Estado, versión, situación del título, lo que los compradores deben saber."></textarea>
+      <label for="v-photos">Fotos (hasta 5, 10 MB cada una: JPG, PNG, WEBP o GIF)</label>
+      <input id="v-photos" name="photos" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+      <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="form-msg" role="status"></p>
+      <p style="text-align:center"><button class="btn btn-gold" type="submit">Publicar mi auto</button></p>
+    </form>
+    <div class="form-done" hidden>
+      <h3>Gracias, recibimos su auto.</h3>
+      <p>Su anuncio fue recibido. Los listados se revisan antes de publicarse y le escribiremos si necesitamos algo más.</p>
+    </div>
+  </div>
+</section>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="cols">
+
+      <div>
+        <div class="logo" style="margin-bottom:10px">MS<span>Link</span></div>
+        <p>Protección de pagos para servicios locales. Los clientes pagan por adelantado, el dinero es retenido de forma segura por nuestro procesador de pagos y se libera cuando el cliente confirma que el trabajo está terminado.</p>
+      </div>
+      <div>
+        <h4>Empresa y soporte</h4>
+        <a href="support.html">Contáctanos</a>
+        <a href="faq.html">Preguntas frecuentes</a>
+        <a href="index.html">Acerca de</a>
+      </div>
+      <div>
+        <h4>Producto</h4>
+        <a href="how-it-works.html">Cómo funciona</a>
+        <a href="pricing.html">Precios</a>
+        <a href="professionals.html">Profesionales de impuestos y seguros</a>
+        <a href="vehicles.html">Autos y vehículos</a>
+        <a href="index.html#who">Para quién es</a>
+      </div>
+      <div>
+        <h4>Legal</h4>
+        <a href="terms.html">Términos de servicio</a>
+        <a href="privacy.html">Política de privacidad</a>
+      </div>
+<div>
+        <h4>Sigue a MSLink</h4>
+        <p style="margin:0 0 10px">Síguenos para consejos para cobrar primero, novedades y funciones nuevas.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px"><a href="https://x.com/MSLinkpay" target="_blank" rel="noopener" aria-label="X" title="X" style="display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:#16406b;border:1px solid rgba(255,255,255,.35);color:#fff;text-decoration:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg></a><a href="https://www.tiktok.com/@mslinkpay" target="_blank" rel="noopener" aria-label="TikTok" title="TikTok" style="display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:#16406b;border:1px solid rgba(255,255,255,.35);color:#fff;text-decoration:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg></a><a href="https://truthsocial.com/@MSLinkpay" target="_blank" rel="noopener" aria-label="Truth Social" title="Truth Social" style="display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:#16406b;border:1px solid rgba(255,255,255,.35);color:#fff;text-decoration:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.5 3.5h17v4.6h-6.2v12.4h-4.6V8.1H3.5z"/></svg></a><a href="https://www.facebook.com/profile.php?id=61598078652834" target="_blank" rel="noopener" aria-label="Facebook" title="Facebook" style="display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:#16406b;border:1px solid rgba(255,255,255,.35);color:#fff;text-decoration:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/></svg></a><a href="https://www.instagram.com/mslink_pay" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram" style="display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:#16406b;border:1px solid rgba(255,255,255,.35);color:#fff;text-decoration:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg></a></div>
+      </div>
+    <div class="fineprint">© 2027 MSLink. MSLink es propiedad de Yawma Inc y es operado por ella. Los pagos son procesados y retenidos por Stripe, nuestro procesador de pagos con licencia, conforme a los términos que usted acepta al registrarse y al pagar. MSLink es un servicio de protección de pagos; no es un servicio de depósito en garantía, ni un banco, ni un transmisor de dinero.</div>
+  </div>
+</footer>
+
+<script>
+document.getElementById('vehForm').addEventListener('submit', function (ev) {
+  ev.preventDefault();
+  var f = ev.target;
+  var msg = f.querySelector('.form-msg');
+  msg.textContent = 'Enviando…';
+  fetch('/api/forms/vehicle', { method: 'POST', body: new FormData(f) })
+    .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Algo salió mal. Inténtelo de nuevo.'); return j; }); })
+    .then(function () {
+      f.hidden = true;
+      var d = f.closest('.wrap').querySelector('.form-done');
+      if (d) d.hidden = false;
+    })
+    .catch(function (e) { msg.textContent = e.message; });
+});
+</script>
+</body>
+</html>

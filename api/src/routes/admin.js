@@ -1,5 +1,6 @@
 'use strict';
 const express = require('express');
+const path = require('path');
 const { pool, audit } = require('../db');
 const { requireRole } = require('../middleware/auth');
 const payments = require('../payments');
@@ -51,6 +52,18 @@ router.get('/submissions', async (req, res) => {
     'SELECT id, form_type, payload, created_at FROM submissions ORDER BY id DESC LIMIT 100'
   );
   res.json({ submissions: r.rows });
+});
+
+// Submission photo files (Phase 8 vehicle listings). Admin-only: this
+// router is behind requireRole('admin'), and the filename must match
+// the vehicle-upload pattern exactly — no path traversal, no other
+// uploads (completion photos keep their own token-scoped route).
+router.get('/submission-files/:name', (req, res) => {
+  const name = req.params.name;
+  if (!/^vehicle-[A-Za-z0-9]+-[A-Za-z0-9]+\.(jpe?g|png|webp|gif)$/i.test(name)) {
+    return res.status(404).json({ error: 'Not found' });
+  }
+  res.sendFile(path.join(__dirname, '..', '..', 'uploads', name));
 });
 
 router.get('/transactions/:id', async (req, res) => {

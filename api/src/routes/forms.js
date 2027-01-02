@@ -15,6 +15,10 @@
  * (the admin area lists submissions read-only).
  */
 const express = require('express');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const multer = require('multer');
 const { pool } = require('../db');
 const { sendMail } = require('../mail');
 const { rateLimit } = require('../middleware/rate-limit');
@@ -117,6 +121,140 @@ router.post(
     });
     if (!mail.sent) {
       console.error(`[forms] notification email not sent for submission #${row.id} (submission saved): ${mail.error || 'mailer log-only'}`);
+    }
+    return res.json({ ok: true, id: row.id });
+  }
+);
+
+// ---------- Vehicle listings with photo upload (Phase 8, Jan 2, 2027) ----------
+// "Sell your car" is multipart (photos), so it gets its own endpoint:
+// POST /api/forms/vehicle with up to 5 image files in the "photos"
+// field. Validation mirrors the completion-photo hardening in
+// routes/provider.js: extension + declared mimetype at the multer
+// filter, then MAGIC-BYTE sniffing of every saved file — a file whose
+// bytes do not match its claimed image family (or a HEIC, which
+// browsers cannot render) is deleted and the whole submission is
+// rejected. Files land in the shared uploads/ directory; the stored
+// filenames ride in the submission payload and the admin area serves
+// them back through its own authenticated route (admin.js
+// /submission-files). Nothing auto-publishes.
+const VEHICLE_FIELDS = ['seller_name', 'email', 'phone', 'year', 'make', 'model', 'mileage', 'asking_price', 'city', 'description'];
+const VEHICLE_REQUIRED = ['seller_name', 'email', 'year', 'make', 'model', 'asking_price'];
+
+const HEIC_BRANDS_V = new Set(['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'hevm', 'hevs', 'mif1', 'mif2', 'msf1']);
+function sniffImageTypeV(filePath) {
+  let fd;
+  try {
+    fd = fs.openSync(filePath, 'r');
+    const buf = Buffer.alloc(16);
+    const n = fs.readSync(fd, buf, 0, 16, 0);
+    const b = buf.subarray(0, n);
+    if (n >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'jpeg';
+    if (n >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 &&
+        b[4] === 0x0d && b[5] === 0x0a && b[6] === 0x1a && b[7] === 0x0a) return 'png';
+    if (n >= 12 && b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP') return 'webp';
+    if (n >= 6 && (b.toString('ascii', 0, 6) === 'GIF87a' || b.toString('ascii', 0, 6) === 'GIF89a')) return 'gif';
+    if (n >= 12 && b.toString('ascii', 4, 8) === 'ftyp' && HEIC_BRANDS_V.has(b.toString('ascii', 8, 12))) return 'heic';
+    return null;
+  } catch (e) {
+    return null;
+  } finally {
+    if (fd !== undefined) { try { fs.closeSync(fd); } catch (e) { /* already closed */ } }
+  }
+}
+const EXT_TO_TYPE_V = { '.jpg': 'jpeg', '.jpeg': 'jpeg', '.png': 'png', '.webp': 'webp', '.gif': 'gif' };
+
+const vehicleUpload = multer({
+  storage: multer.diskStorage({
+    destination: path.join(__dirname, '..', '..', 'uploads'),
+    filename: (req, file, cb) =>
+      cb(null, `vehicle-${Date.now()}-${crypto.randomBytes(4).toString('hex')}${path.extname(file.originalname || '.jpg').toLowerCase()}`),
+  }),
+  limits: { fileSize: 10 * 1024 * 1024, files: 5 },
+  fileFilter: (req, file, cb) => {
+    const okExt = /\.(jpe?g|png|webp|gif)$/i.test(file.originalname || '');
+    const okType = /^image\/(jpeg|png|webp|gif)$/.test(file.mimetype || '');
+    if (okExt && okType) return cb(null, true);
+    const err = new Error('Vehicle photos must be JPG, PNG, WEBP or GIF images');
+    err.status = 400;
+    cb(err);
+  },
+});
+
+router.post(
+  '/vehicle',
+  rateLimit({ windowMs: 10 * 60 * 1000, max: 20, name: 'forms-vehicle' }),
+  vehicleUpload.array('photos', 5),
+  async (req, res) => {
+    const files = req.files || [];
+    const dropFiles = () => files.forEach((f) => fs.unlink(f.path, () => {}));
+    const body = req.body || {};
+    // Honeypot: pretend success, store nothing, keep nothing.
+    if (body.website) { dropFiles(); return res.json({ ok: true }); }
+
+    // Verify every saved photo's magic bytes against its extension.
+    for (const f of files) {
+      const sniffed = sniffImageTypeV(f.path);
+      const extType = EXT_TO_TYPE_V[path.extname(f.filename).toLowerCase()];
+      if (sniffed === 'heic') {
+        dropFiles();
+        return res.status(400).json({
+          error: 'HEIC photos are not supported — phone browsers cannot display them. Please re-send the photo as a JPG (on iPhone: Settings → Camera → Formats → Most Compatible).',
+        });
+      }
+      if (!sniffed || sniffed !== extType) {
+        dropFiles();
+        return res.status(400).json({ error: 'One of the uploaded files is not the image type it claims to be. Please upload real JPG, PNG, WEBP or GIF photos.' });
+      }
+    }
+
+    const payload = {};
+    for (const key of VEHICLE_FIELDS) {
+      if (body[key] !== undefined) payload[key] = cleanValue(body[key]);
+    }
+    for (const key of VEHICLE_REQUIRED) {
+      if (!payload[key]) {
+        dropFiles();
+        return res.status(400).json({ error: 'Please fill in all required fields.' });
+      }
+    }
+    if (!EMAIL_RE.test(payload.email || '')) {
+      dropFiles();
+      return res.status(400).json({ error: 'Please enter a valid email address.' });
+    }
+    payload.photos = files.map((f) => f.filename);
+
+    let row;
+    try {
+      const r = await pool.query(
+        'INSERT INTO submissions (form_type, payload) VALUES ($1, $2) RETURNING id, created_at',
+        ['vehicle', JSON.stringify(payload)]
+      );
+      row = r.rows[0];
+    } catch (e) {
+      dropFiles();
+      console.error('[forms] vehicle save failed:', e.message);
+      return res.status(500).json({ error: 'Something went wrong. Please try again.' });
+    }
+
+    const summary = [payload.year, payload.make, payload.model].filter(Boolean).join(' ');
+    const lines = Object.keys(payload)
+      .filter((k) => payload[k] !== '' && !(Array.isArray(payload[k]) && !payload[k].length))
+      .map((k) => `${k}: ${Array.isArray(payload[k]) ? payload[k].join(', ') : payload[k]}`);
+    const mail = await sendMail({
+      to: SUPPORT_INBOX,
+      subject: `[MSLink form] Vehicles — Sell your car${summary ? ' — ' + summary : ''}`,
+      text: [
+        `New submission #${row.id} from the website form "Vehicles — Sell your car".`,
+        `Received: ${row.created_at}`,
+        '',
+        ...lines,
+        '',
+        'Vehicle photos are stored with the submission and shown as thumbnails in the admin area under Website form submissions. Listings are reviewed before they appear.',
+      ].join('\n'),
+    });
+    if (!mail.sent) {
+      console.error(`[forms] notification email not sent for vehicle submission #${row.id} (submission saved): ${mail.error || 'mailer log-only'}`);
     }
     return res.json({ ok: true, id: row.id });
   }
