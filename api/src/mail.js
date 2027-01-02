@@ -116,15 +116,22 @@ function renderWelcomeEmail(provider) {
   const text = [
     `Hi ${name},`,
     '',
-    'Welcome to MSLink — your provider account is created and ready to go.',
+    'Welcome to MSLink — your provider account is created, and MSLink is fully live. You can take real payments today.',
     '',
-    'Here is how MSLink works: you send your client a payment link, and they pay up front before the work starts. The money is held safely until your client confirms the job is done — then it releases straight to you.',
+    'Here is how MSLink works: you send your client a payment link, and they pay up front before the work starts. The payment is held by Stripe until your client confirms the job is done — then it releases straight to you.',
     '',
-    'Where things stand right now: sign-ups and payment-link creation are open today, and the full payment service goes live tomorrow, Saturday, January 2. Go ahead and create your first payment link now so you are ready the moment we open.',
+    'What that means for you:',
+    '• No more chasing invoices. The money is secured before you lift a tool.',
+    '• Milestone payments. On bigger jobs, request release of a portion as the work progresses — your client approves each part.',
+    '• Dispute protection. If a client disputes a payment, it stays held and frozen while we review it with both sides. A human always makes the final call.',
+    '• Simple pricing. $1 + 3% only when a payment is released to you, split 50/50 with your client. If a job is refunded, you pay nothing. There is no monthly fee.',
     '',
-    'The price is simple: you only pay $1 + 3% when a payment is released to you. If a job is refunded, you pay nothing — and there is no monthly fee.',
+    'How your money stays safe:',
+    '• Every payment is processed and held by Stripe, a PCI DSS Level 1 service provider.',
+    '• MSLink never sees or stores your card number — or your client\'s.',
+    '• Payouts go to your own bank account through Stripe\'s secure setup.',
     '',
-    'One next step: finish your payout setup from your dashboard, so your first release can land without a wait on day one.',
+    'One next step: finish your payout setup from your dashboard, so your first release can land without a wait.',
     '',
     `Your dashboard: ${dashboardUrl}`,
     '',
@@ -146,11 +153,22 @@ function renderWelcomeEmail(provider) {
 </td></tr>
 <tr><td style="padding:28px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#27272a;">
 <p style="margin:0 0 14px;">Hi ${escapeHtml(name)},</p>
-<p style="margin:0 0 14px;">Welcome to MSLink — your provider account is created and ready to go.</p>
-<p style="margin:0 0 14px;">Here is how MSLink works: you send your client a payment link, and they pay up front before the work starts. The money is held safely until your client confirms the job is done — then it releases straight to you.</p>
-<p style="margin:0 0 14px;">Where things stand right now: sign-ups and payment-link creation are open today, and the full payment service goes live <strong>tomorrow, Saturday, January 2</strong>. Go ahead and create your first payment link now so you are ready the moment we open.</p>
-<p style="margin:0 0 14px;">The price is simple: you only pay <strong>$1 + 3%</strong> when a payment is released to you. If a job is refunded, you pay nothing — and there is no monthly fee.</p>
-<p style="margin:0 0 20px;">One next step: finish your payout setup from your dashboard, so your first release can land without a wait on day one.</p>
+<p style="margin:0 0 14px;">Welcome to MSLink — your provider account is created, and MSLink is fully live. You can take real payments today.</p>
+<p style="margin:0 0 14px;">Here is how MSLink works: you send your client a payment link, and they pay up front before the work starts. The payment is held by Stripe until your client confirms the job is done — then it releases straight to you.</p>
+<p style="margin:0 0 8px;"><strong>What that means for you:</strong></p>
+<ul style="margin:0 0 14px;padding-left:20px;">
+<li style="margin:0 0 6px;">No more chasing invoices. The money is secured before you lift a tool.</li>
+<li style="margin:0 0 6px;">Milestone payments. On bigger jobs, request release of a portion as the work progresses — your client approves each part.</li>
+<li style="margin:0 0 6px;">Dispute protection. If a client disputes a payment, it stays held and frozen while we review it with both sides. A human always makes the final call.</li>
+<li style="margin:0;">Simple pricing. $1 + 3% only when a payment is released to you, split 50/50 with your client. If a job is refunded, you pay nothing. There is no monthly fee.</li>
+</ul>
+<p style="margin:0 0 8px;"><strong>How your money stays safe:</strong></p>
+<ul style="margin:0 0 14px;padding-left:20px;">
+<li style="margin:0 0 6px;">Every payment is processed and held by Stripe, a PCI DSS Level 1 service provider.</li>
+<li style="margin:0 0 6px;">MSLink never sees or stores your card number — or your client&#39;s.</li>
+<li style="margin:0;">Payouts go to your own bank account through Stripe&#39;s secure setup.</li>
+</ul>
+<p style="margin:0 0 20px;">One next step: finish your payout setup from your dashboard, so your first release can land without a wait.</p>
 <p style="margin:0 0 24px;"><a href="${dashboardUrl}" style="background:#0F1E36;color:#C5A059;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:6px;display:inline-block;">Open your dashboard</a></p>
 <p style="margin:0 0 14px;">Questions? We are here to help:<br>support@mslinkpay.com · (940) 463-5259</p>
 <p style="margin:0;">— The MSLink team<br><span style="font-size:12px;color:#71717a;">MSLink (Money Secure Link), a service of Yawma Inc</span></p>
