@@ -24,53 +24,6 @@
 </style>
 </head>
 <body>
-<!-- MSLINK-LAUNCH-BANNER:START -->
-<div id="mslink-launch-banner" role="region" aria-label="MSLink launch announcement">
-  <span id="mlb-text">MSLink is opening tomorrow &mdash; provider sign-ups are open now. Full payment service goes live Saturday, Jan 2 in: <strong id="mlb-countdown">--:--:--</strong></span>
-  <button type="button" id="mlb-close" aria-label="Dismiss announcement">&times;</button>
-</div>
-<style>
-  #mslink-launch-banner{background:#0F1E36;color:#fff;border-bottom:2px solid #C5A059;display:flex;align-items:center;justify-content:center;gap:12px;padding:9px 44px 9px 16px;position:relative;font-size:14.5px;line-height:1.4;text-align:center;box-sizing:border-box}
-  #mslink-launch-banner #mlb-countdown{color:#C5A059;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
-  #mslink-launch-banner #mlb-close{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:transparent;border:none;color:#C5A059;font-size:22px;line-height:1;cursor:pointer;padding:4px 8px}
-  #mslink-launch-banner #mlb-close:hover{color:#fff}
-  @media (max-width:600px){#mslink-launch-banner{font-size:13px;padding:8px 40px 8px 12px}}
-</style>
-<script>
-(function () {
-  // Launch target: Jan 2, 2027, 12:00 p.m. America/Chicago (CST = UTC-6).
-  // To extend the launch time, change this one line (keep the UTC ISO format).
-  var LAUNCH_TARGET_ISO = "2027-01-02T18:00:00Z";
-  var banner = document.getElementById('mslink-launch-banner');
-  if (!banner) return;
-  try {
-    if (sessionStorage.getItem('mslinkLaunchBannerDismissed') === '1') { banner.style.display = 'none'; return; }
-  } catch (e) {}
-  document.getElementById('mlb-close').addEventListener('click', function () {
-    banner.style.display = 'none';
-    try { sessionStorage.setItem('mslinkLaunchBannerDismissed', '1'); } catch (e) {}
-  });
-  var textEl = document.getElementById('mlb-text');
-  var cdEl = document.getElementById('mlb-countdown');
-  var target = new Date(LAUNCH_TARGET_ISO).getTime();
-  function pad(n) { return (n < 10 ? '0' : '') + n; }
-  var timer = null;
-  function tick() {
-    var diff = target - Date.now();
-    if (diff <= 0) {
-      textEl.textContent = 'Launching today \u2014 sign up now to be first in line';
-      if (cdEl) cdEl.style.display = 'none';
-      if (timer) clearInterval(timer);
-      return;
-    }
-    var s = Math.floor(diff / 1000);
-    cdEl.textContent = pad(Math.floor(s / 3600)) + ':' + pad(Math.floor((s % 3600) / 60)) + ':' + pad(s % 60);
-  }
-  timer = setInterval(tick, 1000);
-  tick();
-})();
-</script>
-<!-- MSLINK-LAUNCH-BANNER:END -->
 <header><div class="logo">MS<span>Link</span></div>
 <nav style="display:flex;gap:16px;align-items:center;font-size:14px;flex-wrap:wrap">
   <a href="/site/how-it-works.html">How it works</a>
