@@ -27,6 +27,32 @@ router.get('/transactions', async (req, res) => {
   res.json({ transactions: r.rows });
 });
 
+// Account counts (Jan 2, 2027): registered provider accounts in total and
+// by signup recency, read straight from providers.created_at. Read-only —
+// customers are not accounts (they act per-order through pay tokens), so
+// provider accounts are the registered-account count.
+router.get('/stats', async (req, res) => {
+  // SUM/CASE instead of COUNT(*) FILTER: the pg-mem fallback used in dev
+  // and tests ignores FILTER, which would overcount; this form is
+  // equivalent in real PostgreSQL and correct in both.
+  const r = await pool.query(
+    `SELECT COUNT(*)::int AS total,
+            COALESCE(SUM(CASE WHEN created_at >= NOW() - INTERVAL '7 days' THEN 1 ELSE 0 END), 0)::int AS last_7_days,
+            COALESCE(SUM(CASE WHEN created_at >= NOW() - INTERVAL '30 days' THEN 1 ELSE 0 END), 0)::int AS last_30_days
+       FROM providers`
+  );
+  res.json({ accounts: r.rows[0] });
+});
+
+// Website intake-form submissions (see routes/forms.js). Read-only list,
+// newest first; submissions are reviewed by a human and never auto-publish.
+router.get('/submissions', async (req, res) => {
+  const r = await pool.query(
+    'SELECT id, form_type, payload, created_at FROM submissions ORDER BY id DESC LIMIT 100'
+  );
+  res.json({ submissions: r.rows });
+});
+
 router.get('/transactions/:id', async (req, res) => {
   const r = await pool.query(
     `SELECT o.*, p.business_name, p.email AS provider_email FROM orders o JOIN providers p ON p.id=o.provider_id WHERE o.id=$1`,

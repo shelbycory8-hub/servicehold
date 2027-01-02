@@ -145,6 +145,7 @@ app.use('/api/auth', require('./routes/auth'));
 app.use('/api/provider', require('./routes/provider'));
 app.use('/api/admin/mfa', require('./routes/admin-mfa'));
 app.use('/api/admin', require('./routes/admin'));
+app.use('/api/forms', require('./routes/forms')); // website intake forms
 app.use('/api', require('./routes/public')); // /pay/:token..., /files/:name
 
 // Customer web pages (Phase 3) — served by the API. The token in the URL

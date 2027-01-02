@@ -11,6 +11,17 @@
 .svc-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 26px; box-shadow: 0 4px 18px rgba(15,30,54,.05); }
 .svc-card h3 { font-size: 19px; margin-bottom: 8px; }
 .svc-card p { font-size: 15px; }
+.intake { max-width: 640px; margin: 18px auto 0; text-align: left; }
+.intake label { display: block; font-size: 14px; font-weight: 600; color: var(--navy); margin: 12px 0 5px; }
+.intake input, .intake select, .intake textarea { width: 100%; box-sizing: border-box; padding: 11px 12px; border: 1.5px solid var(--line); border-radius: 10px; font-size: 15px; font-family: inherit; background: #fff; }
+.intake textarea { min-height: 96px; resize: vertical; }
+.intake .frow { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+@media (max-width: 620px) { .intake .frow { grid-template-columns: 1fr; } }
+.intake .check { display: flex; gap: 8px; align-items: center; font-weight: 500; margin: 8px 0 0; }
+.intake .check input { width: auto; }
+.intake .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.form-msg { color: #b91c1c; font-size: 14px; min-height: 18px; margin-top: 10px; text-align: center; }
+.form-done { max-width: 640px; margin: 18px auto 0; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 26px; text-align: center; }
 </style>
 </head>
 <body>
@@ -30,6 +41,8 @@
       <a href="dropshippers.html">Dropshippers</a>
       <a href="services.html">Services</a>
       <a href="directory.html">Directory</a>
+      <a href="rentals.html">Rentals</a>
+      <a href="marketplace.html">Buy &amp; Sell</a>
       <a href="support.html">Contact Us</a>
       <span class="lang-toggle" style="white-space:nowrap"><b>EN</b> | <a href="es/directory.html" hreflang="es" lang="es">ES</a></span>
       <a href="/start">Log In</a>
@@ -90,6 +103,47 @@
     <p style="text-align:center"><a class="btn btn-gold" href="/start">Get started</a> <a class="btn btn-navy" href="support.html">Contact Us</a></p>
   </div>
 </section>
+<section>
+  <div class="wrap">
+    <h2 class="section-title">Get listed</h2>
+    <p class="section-sub">Tell us about your business and we will add you to the directory. Listings are reviewed before they appear.</p>
+    <form class="intake" data-form="directory">
+      <div class="frow">
+        <div><label for="d-business">Business name *</label><input id="d-business" name="business_name" required maxlength="120"></div>
+        <div><label for="d-category">Category *</label><select id="d-category" name="category" required>
+            <option value="">Choose one…</option>
+            <option>Barbers &amp; Barbershops</option>
+            <option>Hair Stylists &amp; Salons</option>
+            <option>Nail Techs</option>
+            <option>Remodeling &amp; Handyman</option>
+            <option>Food Trucks &amp; Catering</option>
+            <option>Cleaning Services</option>
+            <option>Lawn Care</option>
+            <option>Auto Detailing</option>
+            <option>Online Sellers</option>
+        </select></div>
+      </div>
+      <div class="frow">
+        <div><label for="d-contact">Your name *</label><input id="d-contact" name="contact_name" required maxlength="120"></div>
+        <div><label for="d-email">Email *</label><input id="d-email" name="email" type="email" required maxlength="160"></div>
+      </div>
+      <div class="frow">
+        <div><label for="d-phone">Phone</label><input id="d-phone" name="phone" type="tel" maxlength="40"></div>
+        <div><label for="d-city">City</label><input id="d-city" name="city" maxlength="80"></div>
+      </div>
+      <label for="d-desc">Short description</label>
+      <textarea id="d-desc" name="description" maxlength="2000" placeholder="What you do, where you work, anything customers should know."></textarea>
+      <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="form-msg" role="status"></p>
+      <p style="text-align:center"><button class="btn btn-gold" type="submit">Send my listing</button></p>
+    </form>
+    <div class="form-done" hidden>
+      <h3>Thanks — we got it.</h3>
+      <p>Your listing was received. We review every listing before it appears, and we will email you when yours is live.</p>
+    </div>
+  </div>
+</section>
+
 <footer class="site">
   <div class="wrap">
     <div class="cols">
@@ -123,5 +177,29 @@
     <div class="fineprint">© 2027 MSLink. MSLink is owned and operated by Yawma Inc. Payments are processed and held by Stripe, our licensed payment processor, under the terms you agree to at signup and at payment. MSLink is a payment protection service; it is not an escrow service, a bank, or a money transmitter.</div>
   </div>
 </footer>
+<script>
+document.querySelectorAll('form.intake[data-form]').forEach(function (f) {
+  f.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var msg = f.querySelector('.form-msg');
+    msg.textContent = 'Sending…';
+    var data = { type: f.getAttribute('data-form'), fields: {}, website: '' };
+    new FormData(f).forEach(function (v, k) {
+      if (k === 'website') { data.website = v; return; }
+      if (data.fields[k] !== undefined) {
+        data.fields[k] = Array.isArray(data.fields[k]) ? data.fields[k].concat(v) : [data.fields[k], v];
+      } else { data.fields[k] = v; }
+    });
+    fetch('/api/forms/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Something went wrong. Please try again.'); return j; }); })
+      .then(function () {
+        f.hidden = true;
+        var d = f.closest('.wrap').querySelector('.form-done');
+        if (d) d.hidden = false;
+      })
+      .catch(function (e) { msg.textContent = e.message; });
+  });
+});
+</script>
 </body>
 </html>

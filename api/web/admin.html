@@ -80,6 +80,18 @@
     </div>
 
     <div class="card">
+      <h2>Account stats</h2>
+      <div id="statsBox"><p class="note">Loading…</p></div>
+    </div>
+
+    <div class="card">
+      <h2>Website form submissions</h2>
+      <p class="note">From the public Directory, Rentals, Buy &amp; Sell, Services and Professionals
+      forms. Listings are reviewed before anything appears on the site.</p>
+      <div id="subList"><p class="note">Loading…</p></div>
+    </div>
+
+    <div class="card">
       <h2>Open disputes</h2>
       <div id="disputeList"><p class="note">Loading…</p></div>
     </div>
@@ -178,7 +190,39 @@ function showDash(admin) {
   $('dashView').classList.remove('hidden');
   if (admin) $('adminName').textContent = admin.name || admin.email;
   loadDisputes();
+  loadStats();
+  loadSubmissions();
   loadMfaStatus();
+}
+
+// ---------- Account stats + form submissions ----------
+async function loadStats() {
+  try {
+    const d = await api('/api/admin/stats');
+    const a = d.accounts || {};
+    $('statsBox').innerHTML =
+      '<div class="jobline"><div class="t">' + (a.total ?? 0) + ' registered accounts</div>' +
+      '<div class="m">' + (a.last_7_days ?? 0) + ' new in the last 7 days · ' +
+      (a.last_30_days ?? 0) + ' new in the last 30 days</div></div>';
+  } catch (e) { $('statsBox').innerHTML = '<p class="note">Stats unavailable right now.</p>'; }
+}
+const FORM_LABELS = { directory: 'Directory — Get listed', rental: 'Rentals — List your rental',
+  marketplace: 'Buy & Sell — Sell an item', services: 'Services — Join the list',
+  professional: 'Professionals — Claim a category' };
+async function loadSubmissions() {
+  try {
+    const d = await api('/api/admin/submissions');
+    if (!d.submissions.length) { $('subList').innerHTML = '<p class="note">No submissions yet.</p>'; return; }
+    $('subList').innerHTML = d.submissions.map(s => {
+      const p = s.payload || {};
+      const summary = p.business_name || p.item_title || p.owner_name || p.name || '';
+      const contact = [p.contact_name, p.email].filter(Boolean).join(' · ');
+      const when = new Date(s.created_at).toLocaleString('en-US');
+      return '<div class="jobline"><div class="t">' + esc(FORM_LABELS[s.form_type] || s.form_type) +
+        (summary ? ' — ' + esc(summary) : '') + '</div>' +
+        '<div class="m">' + esc(when) + (contact ? ' · ' + esc(contact) : '') + '</div></div>';
+    }).join('');
+  } catch (e) { $('subList').innerHTML = '<p class="note">Submissions unavailable right now.</p>'; }
 }
 
 // ---------- Disputes + step-up prompt ----------

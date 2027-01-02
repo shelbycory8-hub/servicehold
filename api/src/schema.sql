@@ -234,3 +234,15 @@ CREATE TABLE IF NOT EXISTS admin_money_actions (
   amount_cents INTEGER NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Website intake-form submissions (Jan 2, 2027): one generic store for the
+-- public forms on the marketing site (directory get-listed, rental listing,
+-- marketplace sell-an-item, services join-the-list, professionals claim).
+-- payload holds the validated, whitelisted fields as JSON. Submissions are
+-- reviewed by a human before anything is published; nothing here is public.
+CREATE TABLE IF NOT EXISTS submissions (
+  id SERIAL PRIMARY KEY,
+  form_type TEXT NOT NULL,
+  payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
