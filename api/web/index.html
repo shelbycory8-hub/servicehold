@@ -8,9 +8,13 @@
 <link rel="stylesheet" href="/web-assets/style.css">
 <style>
   header.top { display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; }
-  header.top nav { display:flex; gap:18px; flex-wrap:wrap; font-size:14.5px; }
-  header.top nav a { color:var(--navy); text-decoration:none; font-weight:600; }
-  header.top nav a.cta { background:var(--gold); padding:8px 16px; border-radius:999px; }
+  header.top nav { display:flex; gap:8px; flex-wrap:wrap; align-items:center; font-size:14.5px; }
+  header.top nav a { color:#fff; text-decoration:none; font-weight:600; display:inline-block; padding:8px 13px; border:1.5px solid rgba(255,255,255,.55); border-radius:10px; background:rgba(255,255,255,.06); line-height:1.25; }
+  header.top nav a.cta { background:var(--gold); color:var(--navy); border:1.5px solid var(--gold); padding:8px 16px; border-radius:10px; }
+  header.top nav a:hover { border-color:var(--gold); color:var(--gold); }
+  header.top nav a.cta:hover { color:var(--navy); }
+  header.top nav .lang-toggle { display:inline-flex; align-items:center; gap:6px; color:var(--offwhite); }
+  header.top nav .lang-toggle a { padding:5px 9px; }
   .hero2 { display:grid; grid-template-columns:1.1fr .9fr; gap:26px; align-items:center; }
   @media (max-width:760px){ .hero2{ grid-template-columns:1fr; } }
   .hero2 img { width:100%; border-radius:14px; display:block; }
@@ -66,7 +70,7 @@
         <p class="note" style="margin-top:10px">Customers pay from a simple link — no app download, no account. Businesses get a payment link and QR code for every job.</p>
       </div>
       <div>
-        <div class="phone-frame"><video data-sound-autoplay src="/site/video/mslink-explainer.mp4" poster="/site/img/poster.jpg" autoplay muted loop playsinline controls preload="auto"></video></div>
+        <div class="phone-frame"><video src="/site/video/mslink-explainer.mp4" poster="/site/img/poster.jpg" controls preload="none"></video></div>
         <p class="note" style="text-align:center;margin-top:8px">How MSLink works, in about a minute. Tap for sound.</p>
       </div>
     </div>

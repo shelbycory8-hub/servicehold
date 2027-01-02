@@ -62,3 +62,15 @@ textarea, input[type=text] {
 .hidden { display: none; }
 .secure-note { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; color: var(--muted); }
 footer { text-align: center; color: var(--muted); font-size: 12.5px; padding: 18px; }
+
+/* ---- 2027-01-02 boxed nav links (root + start pages) ---- */
+header nav a {
+  display: inline-block; color: #fff; text-decoration: none; font-weight: 600;
+  padding: 8px 13px; border: 1.5px solid rgba(255,255,255,.55); border-radius: 10px;
+  background: rgba(255,255,255,.06); line-height: 1.25;
+}
+header nav a:hover { border-color: var(--gold); color: var(--gold); }
+header nav a.cta { background: var(--gold); color: var(--navy); border-color: var(--gold); }
+header nav a.cta:hover { color: var(--navy); }
+header nav .lang-toggle { display: inline-flex; align-items: center; gap: 6px; color: var(--offwhite); }
+header nav .lang-toggle a { padding: 5px 9px; }
