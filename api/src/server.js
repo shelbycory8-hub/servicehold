@@ -165,8 +165,19 @@ function findSiblingDir(name) {
 }
 const webDir = findSiblingDir('web');
 const siteDir = findSiblingDir('site');
-app.use('/web-assets', express.static(webDir));
-app.use('/site', express.static(siteDir));
+// Phase 7 (Jan 2, 2027): let browsers and the Cloudflare edge cache
+// static media/CSS for a day — repeat visits stop re-downloading the
+// photos and videos. HTML is deliberately NOT covered (it keeps the
+// default max-age=0) so page content updates always land immediately.
+const staticCache = {
+  setHeaders: (res, filePath) => {
+    if (/\.(?:jpe?g|png|webp|gif|svg|mp4|css)$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+    }
+  },
+};
+app.use('/web-assets', express.static(webDir, staticCache));
+app.use('/site', express.static(siteDir, staticCache));
 app.get('/pay/:token', (req, res) => res.sendFile(path.join(webDir, 'pay.html')));
 app.get('/invoice/:token', (req, res) => res.sendFile(path.join(webDir, 'invoice.html')));
 app.get('/job/:token', (req, res) => res.sendFile(path.join(webDir, 'job.html')));
