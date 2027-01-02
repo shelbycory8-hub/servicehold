@@ -189,7 +189,7 @@ footer.site a { color: var(--gold-soft); text-decoration: none; }
 .support-strip { text-align: center; }
 .support-strip .big { font-size: 20px; color: var(--navy); font-weight: 700; }
 .support-strip a.mail { color: var(--navy); font-weight: 800; font-size: 22px; text-decoration: none; }
-footer.site .cols { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 28px; width: 100%; }
+footer.site .cols { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 28px; width: 100%; }
 @media (max-width: 700px) { footer.site .cols { grid-template-columns: 1fr; } }
 footer.site h4 { color: #fff; font-size: 15px; margin-bottom: 10px; }
 footer.site .cols a { display: block; padding: 3px 0; }
