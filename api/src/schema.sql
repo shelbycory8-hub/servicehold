@@ -246,3 +246,22 @@ CREATE TABLE IF NOT EXISTS submissions (
   payload JSONB NOT NULL DEFAULT '{}'::jsonb,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Pro invoices (Phase 5B, Jan 2, 2027): an invoice is a presentation
+-- layer over ONE normal order — creating an invoice creates its order
+-- (same insert + fee snapshot as POST /api/provider/orders), and the
+-- invoice's Pay action is the order's existing /pay/:token flow. items
+-- holds the validated line items [{description, amount_cents}]; the
+-- token is the unguessable key for the public invoice page.
+CREATE TABLE IF NOT EXISTS invoices (
+  id SERIAL PRIMARY KEY,
+  provider_id INTEGER NOT NULL REFERENCES providers(id),
+  order_id INTEGER REFERENCES orders(id),
+  client_name TEXT NOT NULL,
+  client_email TEXT DEFAULT '',
+  title TEXT NOT NULL,
+  items JSONB NOT NULL DEFAULT '[]'::jsonb,
+  total_cents INTEGER NOT NULL,
+  token TEXT UNIQUE NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

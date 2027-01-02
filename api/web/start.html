@@ -130,6 +130,38 @@
       </div>
     </div>
     <div class="card">
+      <h2>Invoices <span style="font-size:12px;background:#f7ead0;color:var(--navy);border-radius:999px;padding:3px 9px;vertical-align:middle">PRO</span></h2>
+      <div id="invGate" class="hidden">
+        <p class="note">Invoices are a Pro tool: build an itemized invoice, send your customer one link, and they pay through the same protected MSLink flow — plus a PDF copy for your records. Invoices turn on automatically while you are on Pro (including the free 3-day trial) — see your plan options under Pricing.</p>
+      </div>
+      <div id="invMain" class="hidden">
+        <label for="iTitle">Invoice title</label>
+        <input id="iTitle" placeholder="e.g. Kitchen remodel — final invoice">
+        <label for="iCust">Client name</label>
+        <input id="iCust">
+        <label for="iEmail">Client email (optional)</label>
+        <input id="iEmail" type="email">
+        <label>Line items</label>
+        <div id="iItems"></div>
+        <div class="row">
+          <button class="btn-primary" id="iAddBtn" type="button">Add line item</button>
+        </div>
+        <p class="note" style="margin-top:10px">Total: <strong id="iTotal">$0.00</strong></p>
+        <div class="err" id="iErr"></div>
+        <button class="btn-gold" id="iBtn" style="width:100%">Create invoice</button>
+        <div id="invCreated" class="hidden" style="margin-top:14px">
+          <p class="note" style="font-weight:700;color:var(--navy)">Your invoice page:</p>
+          <div class="paylink" id="invUrl"></div>
+          <div class="row">
+            <button class="btn-primary" id="invCopyBtn">Copy invoice link</button>
+            <button class="btn-gold" id="invPdfBtn">Download PDF</button>
+          </div>
+        </div>
+        <h3 style="margin:20px 0 6px;color:var(--navy)">Your invoices</h3>
+        <div id="invList"><p class="note">Loading…</p></div>
+      </div>
+    </div>
+    <div class="card">
       <h2>Your jobs &amp; orders</h2>
       <div id="jobList"><p class="note">Loading…</p></div>
     </div>
@@ -160,6 +192,7 @@ function showDash() {
   $('dashView').classList.remove('hidden');
   loadJobs();
   loadConnectStatus();
+  loadInvoices();
 }
 
 async function loadConnectStatus() {
@@ -265,6 +298,81 @@ async function loadJobs() {
   }
 }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+
+let lastInvoice = null;
+function invRow() {
+  const d = document.createElement('div');
+  d.className = 'row';
+  d.style.marginTop = '8px';
+  d.innerHTML = '<input class="iDesc" placeholder="Description" style="flex:2;min-width:160px">' +
+    '<input class="iAmt" type="number" min="0.01" step="0.01" placeholder="0.00" style="flex:1;min-width:100px">';
+  d.querySelector('.iAmt').addEventListener('input', invTotalUpdate);
+  $('iItems').appendChild(d);
+}
+function invTotalUpdate() {
+  let t = 0;
+  document.querySelectorAll('#iItems .row').forEach(r => {
+    const v = parseFloat(r.querySelector('.iAmt').value);
+    if (Number.isFinite(v)) t += v;
+  });
+  $('iTotal').textContent = money(Math.round(t * 100));
+}
+$('iAddBtn').onclick = invRow;
+async function downloadInvoicePdf(id) {
+  const r = await fetch('/api/provider/invoices/' + id + '/pdf', { headers: { Authorization: 'Bearer ' + token() } });
+  if (!r.ok) return;
+  const b = await r.blob();
+  const u = URL.createObjectURL(b);
+  const dl = document.createElement('a');
+  dl.href = u; dl.download = 'mslink-invoice-' + id + '.pdf'; dl.click();
+  setTimeout(() => URL.revokeObjectURL(u), 4000);
+}
+async function loadInvoices() {
+  try {
+    const a = await api('/api/provider/invoices/access');
+    if (!a.enabled) { $('invGate').classList.remove('hidden'); $('invMain').classList.add('hidden'); return; }
+    $('invGate').classList.add('hidden');
+    $('invMain').classList.remove('hidden');
+    if (!$('iItems').children.length) invRow();
+    const d = await api('/api/provider/invoices');
+    if (!d.invoices.length) { $('invList').innerHTML = '<p class="note">No invoices yet.</p>'; return; }
+    $('invList').innerHTML = d.invoices.map(v =>
+      '<div class="jobline"><div class="t">' + esc(v.title) + ' — ' + money(v.total_cents) + '</div>' +
+      '<div class="m">' + esc(v.client_name) + ' · ' + esc((v.order_status || '').replace(/_/g, ' ')) + '</div>' +
+      '<a href="' + v.invoice_url + '" target="_blank" rel="noopener">Invoice page</a> · ' +
+      '<a href="' + v.pay_url + '" target="_blank" rel="noopener">Payment page</a> · ' +
+      '<a href="#" data-pdf="' + v.id + '">PDF</a></div>').join('');
+    $('invList').querySelectorAll('[data-pdf]').forEach(a => {
+      a.onclick = (ev) => { ev.preventDefault(); downloadInvoicePdf(a.getAttribute('data-pdf')); };
+    });
+  } catch (e) { /* invoices are additive — never break the dashboard */ }
+}
+$('iBtn').onclick = async () => {
+  $('iErr').textContent = '';
+  const items = [];
+  let bad = false;
+  document.querySelectorAll('#iItems .row').forEach(r => {
+    const desc = r.querySelector('.iDesc').value.trim();
+    const amt = Math.round(parseFloat(r.querySelector('.iAmt').value) * 100);
+    if (!desc && !amt) return;
+    if (!desc || !Number.isInteger(amt) || amt <= 0) bad = true;
+    else items.push({ description: desc, amount_cents: amt });
+  });
+  if (bad) { $('iErr').textContent = 'Every line item needs a description and an amount over $0.'; return; }
+  if (!items.length) { $('iErr').textContent = 'Add at least one line item.'; return; }
+  try {
+    const d = await api('/api/provider/invoices', { method: 'POST', body: JSON.stringify({
+      title: $('iTitle').value.trim(), client_name: $('iCust').value.trim(),
+      client_email: $('iEmail').value.trim(), items }) });
+    lastInvoice = d.invoice;
+    $('invUrl').textContent = d.invoice.invoice_url;
+    $('invCreated').classList.remove('hidden');
+    loadInvoices();
+  } catch (e) { $('iErr').textContent = e.message; }
+};
+$('invCopyBtn').onclick = () => { if (lastInvoice) { navigator.clipboard && navigator.clipboard.writeText(lastInvoice.invoice_url); $('invCopyBtn').textContent = 'Copied'; setTimeout(() => $('invCopyBtn').textContent = 'Copy invoice link', 1500); } };
+$('invPdfBtn').onclick = () => { if (lastInvoice) downloadInvoicePdf(lastInvoice.id); };
 
 if (token()) showDash();
 </script>

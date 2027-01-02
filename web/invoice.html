@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MSLink — Invoice</title>
+<link rel="stylesheet" href="/web-assets/style.css">
+</head>
+<body>
+<header><div class="logo">MS<span>Link</span></div></header>
+<div id="simBadge" class="sim-badge hidden">SIMULATION — no real payment</div>
+<main>
+  <div class="card">
+    <h1 id="invTitle">Loading…</h1>
+    <div class="biz" id="businessName"></div>
+    <p class="note" id="invMeta"></p>
+  </div>
+  <div class="card">
+    <h2>Invoice details</h2>
+    <div id="lines"></div>
+    <div class="line total"><span>Total</span><span id="total"></span></div>
+    <p class="note" style="margin-top:12px">
+      🔒 <strong>How MSLink protects you:</strong> your payment is held securely
+      and is <strong>only released to the business when you confirm the work is done</strong>.
+      If something is wrong, you can dispute instead — the money stays put while it is reviewed.
+    </p>
+    <button class="btn-primary" id="payBtn">Pay this invoice</button>
+    <p class="note" id="payMsg"></p>
+  </div>
+  <p class="note" style="text-align:center">No app download and no account needed. The payment button takes you to this invoice's secure MSLink payment page.</p>
+</main>
+<footer>MSLink — payment protection for local services. MSLink is owned and operated by Yawma Inc. MSLink is a payment protection service; it is not an escrow service, a bank, or a money transmitter.</footer>
+<script>
+const token = location.pathname.split('/').pop();
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+async function load() {
+  const r = await fetch('/api/invoice/' + token);
+  if (!r.ok) { $('invTitle').textContent = 'This invoice was not found.'; $('payBtn').disabled = true; return; }
+  const o = await r.json();
+  if (o.simulated) $('simBadge').classList.remove('hidden');
+  $('invTitle').textContent = o.title;
+  $('businessName').textContent = 'Invoice from ' + o.business_name;
+  $('invMeta').textContent = 'Invoice #' + o.invoice_id + ' · Prepared for ' + o.client_name + ' · ' + new Date(o.created_at).toLocaleDateString('en-US');
+  $('lines').innerHTML = o.lines.map(l =>
+    `<div class="line"><span>${esc(l.label)}</span><span>${esc(l.amount)}</span></div>`).join('');
+  $('total').textContent = o.customer_total;
+  if (!o.pay_url) {
+    $('payBtn').disabled = true;
+    $('payMsg').textContent = 'This invoice is not ready for payment yet.';
+    return;
+  }
+  if (o.status !== 'awaiting_payment') {
+    $('payBtn').textContent = 'Paid — view status';
+    $('payBtn').onclick = () => location.href = o.job_url;
+    $('payMsg').textContent = 'This invoice is ' + o.status.replace(/_/g, ' ') + '.';
+  } else {
+    $('payBtn').textContent = 'Pay ' + o.customer_total + ' securely';
+    $('payBtn').onclick = () => location.href = o.pay_url;
+  }
+}
+load();
+</script>
+</body>
+</html>

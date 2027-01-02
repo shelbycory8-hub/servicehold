@@ -14,6 +14,13 @@ module.exports = {
   // Per-job cap (Cory's decision, Jan 1, 2027): contractor jobs commonly run
   // $5,000–$6,000; $10,000 is the ceiling for a single protected job.
   maxJobAmountCents: Math.round(num(process.env.MAX_JOB_AMOUNT_CENTS, 1000000)),
+  // Invoice feature gate (Phase 5B, Jan 2, 2027): itemized invoices are
+  // a Pro-plan tool. Enforcement reads the provider's REAL plan state
+  // (fees.isProAt — plan_status 'active', or 'trial' inside its window).
+  // INVOICES_REQUIRE_PRO is the single, clearly-marked off switch: set
+  // it to 'false' ONLY for a deliberate free rollout. Default (unset) is
+  // true — Pro required — which is the production state.
+  invoicesRequirePro: (process.env.INVOICES_REQUIRE_PRO || 'true').toLowerCase() !== 'false',
   databaseUrl: process.env.DATABASE_URL || '',
   jwtSecret: process.env.JWT_SECRET || 'dev-only-secret-change-me',
   publicBaseUrl: (process.env.PUBLIC_BASE_URL || 'http://localhost:3200').replace(/\/$/, ''),

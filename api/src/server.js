@@ -142,10 +142,12 @@ app.post('/api/webhooks/stripe', express.raw({ type: 'application/json' }), asyn
 // (orders, messages, disputes) comes close.
 app.use(express.json({ limit: '100kb' }));
 app.use('/api/auth', require('./routes/auth'));
+app.use('/api/provider/invoices', require('./routes/invoices').providerRouter);
 app.use('/api/provider', require('./routes/provider'));
 app.use('/api/admin/mfa', require('./routes/admin-mfa'));
 app.use('/api/admin', require('./routes/admin'));
 app.use('/api/forms', require('./routes/forms')); // website intake forms
+app.use('/api/invoice', require('./routes/invoices').publicRouter); // public invoice data
 app.use('/api', require('./routes/public')); // /pay/:token..., /files/:name
 
 // Customer web pages (Phase 3) — served by the API. The token in the URL
@@ -166,6 +168,7 @@ const siteDir = findSiblingDir('site');
 app.use('/web-assets', express.static(webDir));
 app.use('/site', express.static(siteDir));
 app.get('/pay/:token', (req, res) => res.sendFile(path.join(webDir, 'pay.html')));
+app.get('/invoice/:token', (req, res) => res.sendFile(path.join(webDir, 'invoice.html')));
 app.get('/job/:token', (req, res) => res.sendFile(path.join(webDir, 'job.html')));
 app.get('/', (req, res) => res.sendFile(path.join(webDir, 'index.html')));
 app.get('/start', (req, res) => res.sendFile(path.join(webDir, 'start.html')));
